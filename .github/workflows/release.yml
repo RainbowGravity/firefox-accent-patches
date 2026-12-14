@@ -12,6 +12,10 @@ jobs:
       packages: write
       id-token: write
       attestations: write
+      # @semantic-release/github reads issues and pull requests after a release
+      # (and opens an issue if a release fails). A private repository needs these explicitly.
+      issues: write
+      pull-requests: write
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -44,7 +48,8 @@ jobs:
           MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
 
       - name: Attest
-        if: steps.release.outputs.new_release_published == 'true'
+        # Attestations need a public repository (or GitHub Enterprise Cloud for private ones).
+        if: steps.release.outputs.new_release_published == 'true' && !github.event.repository.private
         uses: actions/attest-build-provenance@v4
         with:
           subject-name: 'Morphe Patches ${{ steps.release.outputs.new_release_git_tag }}'
