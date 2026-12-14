@@ -1,0 +1,63 @@
+# 🎨 Firefox Accent Patches
+
+[Morphe](https://morphe.software) patches for **Firefox for Android** that replace its purple accent color.
+
+- **Material You**: on Android 12+ the accent, backgrounds and surfaces follow the system palette
+  (wallpaper colors or the colors picked in the system settings), like the system apps do.
+  No re-patching after a wallpaper change: just restart Firefox.
+- **Any color**: on older Android versions, or with system colors turned off, a color of your choice
+  (presets or any `#RRGGBB`). The lightness of every tone of the Firefox palette is kept, so contrast
+  in the light, dark and private themes stays as Firefox designed it.
+
+Патчи [Morphe](https://morphe.software) для **Firefox для Android**, которые заменяют фиолетовый акцентный цвет:
+на Android 12+ цвета (акцент, фоны, поверхности) берутся из системной палитры Material You, на более старых
+версиях — выбранный цвет.
+
+## ❓ How to use these patches
+
+Click the button below, or manually add this repo url to Morphe Manager: https://github.com/xyz-user/xyz-patches
+
+<a href="https://morphe.software/add-source?github=xyz-user/xyz-patches">
+  <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
+</a>
+
+Morphe Manager → **Add patch source** → **Remote** → paste the repository URL.
+Then pick Firefox and the **Custom accent color** patch.
+
+Use a full Firefox APK, for example the official one from
+[archive.mozilla.org](https://archive.mozilla.org/pub/fenix/releases/)
+(`fenix-<version>.multi.android-arm64-v8a.apk`).
+
+## ⚙️ Options
+
+| Option | Default | Description |
+|---|---|---|
+| `systemColors` | `true` | Android 12+: take the colors from the system palette (Material You) |
+| `accentColor` | `#2F6FE4` | Color for Android < 12 or with system colors off. Presets or any `#RRGGBB` |
+| `tintSurfaces` | `true` | Also recolor backgrounds, surfaces and the private mode background |
+| `keepPurpleTabGroup` | `true` | Keep the colors of tab groups as they are |
+
+## 🩹 Patches list
+
+<!-- PATCHES_START -->
+
+#### The list of patches is generated when the first release is created.
+
+<!-- PATCHES_END -->
+
+## 🧑‍💻 Development
+
+- Build the patches file: `./gradlew buildAndroid` → `patches/build/libs/patches-*.mpp`
+  (JDK 21 required).
+- Apply locally with [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop):
+  `java -jar morphe-desktop-*-all.jar patch --patches patches/build/libs/patches-*.mpp firefox.apk`
+- Releases are created by GitHub Actions with semantic-release:
+  a `feat:` or `fix:` commit on `main` creates a release, on `dev` a pre-release.
+
+Tested with Firefox 162.0 (`org.mozilla.firefox`). Newer versions are marked experimental:
+if Mozilla changes the color palette, the patch fails with a clear message and the APK is not changed.
+
+## 📜 License
+
+GPLv3, see [LICENSE](LICENSE) and [NOTICE](NOTICE). Not affiliated with Mozilla or Morphe.
+Firefox is a trademark of the Mozilla Foundation.

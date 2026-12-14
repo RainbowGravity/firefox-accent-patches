@@ -1,0 +1,266 @@
+package app.fxaccent.patches.firefox.accent
+
+import app.morphe.patcher.util.addMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
+import com.android.tools.smali.dexlib2.AccessFlags
+import kotlin.math.abs
+import kotlin.math.cbrt
+import kotlin.math.pow
+import kotlin.math.roundToInt
+
+/**
+ * Material You: the system color palettes of Android 12+ (generated from the wallpaper or picked in
+ * the system settings), exposed as public framework colors `android.R.color.system_<palette>_<tone>`.
+ *
+ * Every purple tone of Firefox is mapped at patch time to the system color of the closest tone:
+ * accent purples to `system_accent1_*`, violet-tinted grays to `system_neutral2_*`,
+ * and the grays of backgrounds and surfaces to `system_neutral1_*`.
+ */
+internal object SystemColors {
+
+    /** Suffixes of the system colors, and the Material tone (CIELAB L*) of each. */
+    private val SUFFIXES = intArrayOf(0, 10, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000)
+    private val TONES = intArrayOf(100, 99, 95, 90, 80, 70, 60, 50, 40, 30, 20, 10, 0)
+
+    /**
+     * Ids of the first color (`_0`) of each palette. Public API since Android 12 (API 31): the ids never
+     * change, and the 13 colors of a palette have consecutive ids.
+     * Source: frameworks/base/core/res/res/values/public-final.xml.
+     */
+    private const val NEUTRAL1_0 = 0x0106001d
+    private const val NEUTRAL2_0 = 0x0106002a
+    private const val ACCENT1_0 = 0x01060037
+
+    enum class Palette(val resourcePrefix: String, val firstId: Int) {
+        ACCENT("system_accent1", ACCENT1_0),
+        NEUTRAL_VARIANT("system_neutral2", NEUTRAL2_0),
+        NEUTRAL("system_neutral1", NEUTRAL1_0),
+    }
+
+    fun paletteOf(argb: Int): Palette? = when (argb and 0xFFFFFF) {
+        in PurplePalette.ACCENT -> Palette.ACCENT
+        in PurplePalette.SURFACES -> Palette.NEUTRAL_VARIANT
+        in PurplePalette.NEUTRALS -> Palette.NEUTRAL
+        else -> null
+    }
+
+    /** All system color ids start with this: android.R.color (0x0106xxxx). */
+    private const val COLOR_ID_BASE = 0x01060000
+
+    /**
+     * The key of the exact tone of [argb] in [palette], for `fxDynamicColor`: the low byte of the id of the
+     * lighter system tone next to it (bits 0-7), of the darker one (bits 8-15), and the weight of the darker
+     * one, 0..255 (bits 16-23). The palettes only have 13 tones, so the tones of Firefox in between them,
+     * such as the dark grays of backgrounds and surfaces, are mixed from the two closest.
+     */
+    fun dynamicKey(palette: Palette, argb: Int): Int {
+        val tone = lStar(argb).coerceIn(0.0, 100.0)
+        // TONES is descending: find TONES[i] >= tone >= TONES[i + 1].
+        val i = (0 until TONES.size - 1).firstOrNull { tone >= TONES[it + 1] } ?: (TONES.size - 2)
+        val weight = ((TONES[i] - tone) / (TONES[i] - TONES[i + 1]) * 255).roundToInt().coerceIn(0, 255)
+
+        val lighter = palette.firstId - COLOR_ID_BASE + i
+        val darker = lighter + 1
+        return when (weight) {
+            0 -> lighter or (lighter shl 8)
+            255 -> darker or (darker shl 8)
+            else -> lighter or (darker shl 8) or (weight shl 16)
+        }
+    }
+
+    /** The XML reference to the system color with the tone closest to [argb]. */
+    fun resourceReference(palette: Palette, argb: Int) =
+        "@android:color/${palette.resourcePrefix}_${SUFFIXES[toneIndex(argb)]}"
+
+    private fun toneIndex(argb: Int): Int {
+        val tone = lStar(argb)
+        return TONES.indices.minBy { abs(TONES[it] - tone) }
+    }
+
+    /** CIELAB lightness (0..100) of an sRGB color, which is the tone of Material color palettes. */
+    private fun lStar(argb: Int): Double {
+        fun linear(channel: Int): Double {
+            val c = channel / 255.0
+            return if (c <= 0.04045) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
+        }
+
+        val y = 0.2126 * linear((argb shr 16) and 0xFF) +
+            0.7152 * linear((argb shr 8) and 0xFF) +
+            0.0722 * linear(argb and 0xFF)
+        return if (y > 216.0 / 24389.0) 116 * cbrt(y) - 16 else y * 24389.0 / 27.0
+    }
+
+    /**
+     * Adds the runtime helpers to [host]:
+     *
+     * - `fxSystemColor(I)I`: the system color of a framework color id, or 0 below Android 12
+     *   or if it cannot be read. System colors are opaque, so 0 is never a valid color.
+     * - `fxDynamicColor(II)I`: (key of [dynamicKey], fallback ARGB) -> the system color of that tone with
+     *   the alpha of the fallback, or the fallback.
+     * - `fxDynamicColor(J)J`: the same for a long with the key in the high 32 bits and the fallback
+     *   ARGB in the low 32 bits, as patched into `Color(0xAARRGGBB)` literals. Returns 0x00000000AARRGGBB.
+     *
+     * @return The smali reference of `fxDynamicColor(J)J`.
+     */
+    fun addHelpers(host: MutableClass): String {
+        val type = host.type
+
+        // Kept in a try block: reading the application by reflection or the color must never
+        // throw out of a static initializer, which would crash Firefox.
+        host.addSmaliMethod(
+            "public static fxSystemColor(I)I",
+            """
+                .registers 5
+                sget v0, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+                const/16 v1, 0x1f
+                if-lt v0, v1, :unavailable
+                :try_start
+                const-string v0, "android.app.ActivityThread"
+                invoke-static { v0 }, Ljava/lang/Class;->forName(Ljava/lang/String;)Ljava/lang/Class;
+                move-result-object v0
+                const-string v1, "currentApplication"
+                const/4 v2, 0x0
+                new-array v3, v2, [Ljava/lang/Class;
+                invoke-virtual { v0, v1, v3 }, Ljava/lang/Class;->getMethod(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;
+                move-result-object v0
+                const/4 v1, 0x0
+                new-array v3, v2, [Ljava/lang/Object;
+                invoke-virtual { v0, v1, v3 }, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object v0
+                if-eqz v0, :system
+                check-cast v0, Landroid/content/Context;
+                invoke-virtual { v0, p0 }, Landroid/content/Context;->getColor(I)I
+                move-result v0
+                return v0
+                :system
+                invoke-static { }, Landroid/content/res/Resources;->getSystem()Landroid/content/res/Resources;
+                move-result-object v0
+                const/4 v1, 0x0
+                invoke-virtual { v0, p0, v1 }, Landroid/content/res/Resources;->getColor(ILandroid/content/res/Resources${'$'}Theme;)I
+                move-result v0
+                return v0
+                :try_end
+                .catchall { :try_start .. :try_end } :failed
+                :failed
+                move-exception v0
+                :unavailable
+                const/4 v0, 0x0
+                return v0
+            """,
+        )
+
+        // (key, fallback): the system color of the tone of the key, mixed from its two system tones,
+        // with the alpha of the fallback. The fallback if there is no system color.
+        host.addMethod(
+            name = "fxDynamicColor",
+            accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+            returnType = "I",
+            parameters = listOf("I", "I"),
+            smali = """
+                const/high16 v8, 0x1060000
+                and-int/lit16 v0, p0, 0xff
+                add-int/2addr v0, v8
+                invoke-static { v0 }, $type->fxSystemColor(I)I
+                move-result v1
+                if-eqz v1, :fallback
+                ushr-int/lit8 v2, p0, 0x10
+                and-int/lit16 v2, v2, 0xff
+                if-eqz v2, :combine
+                ushr-int/lit8 v0, p0, 0x8
+                and-int/lit16 v0, v0, 0xff
+                add-int/2addr v0, v8
+                invoke-static { v0 }, $type->fxSystemColor(I)I
+                move-result v3
+                if-eqz v3, :combine
+                rsub-int v4, v2, 0xff
+                const/4 v5, 0x0
+                ushr-int/lit8 v6, v1, 0x0
+                and-int/lit16 v6, v6, 0xff
+                mul-int/2addr v6, v4
+                ushr-int/lit8 v7, v3, 0x0
+                and-int/lit16 v7, v7, 0xff
+                mul-int/2addr v7, v2
+                add-int/2addr v6, v7
+                div-int/lit16 v6, v6, 0xff
+                shl-int/lit8 v6, v6, 0x0
+                or-int/2addr v5, v6
+                ushr-int/lit8 v6, v1, 0x8
+                and-int/lit16 v6, v6, 0xff
+                mul-int/2addr v6, v4
+                ushr-int/lit8 v7, v3, 0x8
+                and-int/lit16 v7, v7, 0xff
+                mul-int/2addr v7, v2
+                add-int/2addr v6, v7
+                div-int/lit16 v6, v6, 0xff
+                shl-int/lit8 v6, v6, 0x8
+                or-int/2addr v5, v6
+                ushr-int/lit8 v6, v1, 0x10
+                and-int/lit16 v6, v6, 0xff
+                mul-int/2addr v6, v4
+                ushr-int/lit8 v7, v3, 0x10
+                and-int/lit16 v7, v7, 0xff
+                mul-int/2addr v7, v2
+                add-int/2addr v6, v7
+                div-int/lit16 v6, v6, 0xff
+                shl-int/lit8 v6, v6, 0x10
+                or-int/2addr v5, v6
+                move v1, v5
+                :combine
+                const v0, 0xffffff
+                and-int/2addr v1, v0
+                const/high16 v0, -0x1000000
+                and-int/2addr v0, p1
+                or-int/2addr v1, v0
+                return v1
+                :fallback
+                return p1
+            """,
+        )
+
+        host.addMethod(
+            name = "fxDynamicColor",
+            accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+            returnType = "J",
+            parameters = listOf("J"),
+            smali = """
+                const/16 v0, 0x20
+                ushr-long v2, p0, v0
+                long-to-int v0, v2
+                long-to-int v1, p0
+                invoke-static { v0, v1 }, $type->fxDynamicColor(II)I
+                move-result v0
+                int-to-long v2, v0
+                const-wide v0, 0xffffffffL
+                and-long/2addr v2, v0
+                return-wide v2
+            """,
+        )
+
+        return "$type->fxDynamicColor(J)J"
+    }
+
+    /**
+     * Adds `fxDynamicColor_<key>(I)I` to [host], which calls `fxDynamicColor(II)I` with a fixed key.
+     * Used for `Color(Int)` literals, where there is no free register for the id.
+     *
+     * @return The smali reference of the method.
+     */
+    fun addIntHelper(host: MutableClass, key: Int): String {
+        val name = "fxDynamicColor_%08x".format(key)
+        if (host.methods.none { it.name == name }) {
+            host.addMethod(
+                name = name,
+                accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+                returnType = "I",
+                parameters = listOf("I"),
+                smali = """
+                    const v0, $key
+                    invoke-static { v0, p0 }, ${host.type}->fxDynamicColor(II)I
+                    move-result v0
+                    return v0
+                """,
+            )
+        }
+        return "${host.type}->$name(I)I"
+    }
+}
