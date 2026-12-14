@@ -14,7 +14,9 @@ import kotlin.math.roundToInt
  *
  * Every purple tone of Firefox is mapped at patch time to the system color of the closest tone:
  * accent purples to `system_accent1_*`, and the grays and tinted grays of backgrounds, surfaces and text
- * to `system_accent2_*`, the secondary palette the system settings take their backgrounds from.
+ * to `system_neutral1_*`, the neutral palette the system settings take their backgrounds from (the surface
+ * colors of Material 3). The secondary palette `system_accent2_*` is not used: in the vibrant and expressive
+ * styles it has another hue than the backgrounds of the system.
  *
  * Whether system colors are used is decided at runtime by [RuntimeExtension.CLASS], from the setting
  * added to Settings > Customize.
@@ -30,19 +32,19 @@ internal object SystemColors {
      * change, and the 13 colors of a palette have consecutive ids.
      * Source: frameworks/base/core/res/res/values/public-final.xml.
      */
+    private const val NEUTRAL1_0 = 0x0106001d
     private const val ACCENT1_0 = 0x01060037
-    private const val ACCENT2_0 = 0x01060044
 
     enum class Palette(val resourcePrefix: String, val firstId: Int) {
         ACCENT("system_accent1", ACCENT1_0),
 
-        /** Secondary palette: the tinted backgrounds of the system settings come from it. */
-        SECONDARY("system_accent2", ACCENT2_0),
+        /** Neutral palette: the backgrounds and surfaces of the system come from it. */
+        NEUTRAL("system_neutral1", NEUTRAL1_0),
     }
 
     fun paletteOf(argb: Int): Palette? = when (argb and 0xFFFFFF) {
         in PurplePalette.ACCENT -> Palette.ACCENT
-        in PurplePalette.SURFACES, in PurplePalette.TINTED, in PurplePalette.NEUTRALS -> Palette.SECONDARY
+        in PurplePalette.SURFACES, in PurplePalette.TINTED, in PurplePalette.NEUTRALS -> Palette.NEUTRAL
         else -> null
     }
 

@@ -104,7 +104,7 @@ val accentColorPatch = patch(
         description = "Also recolor the violet-tinted grays of backgrounds and text, " +
             "including the dark violet background of private browsing and the homepage gradient. " +
             "With system colors, backgrounds, surfaces and the page loading background follow the " +
-            "secondary system palette, like the system settings.",
+            "neutral system palette, like the system settings.",
     )
 
     val keepPurpleTabGroup by booleanOption(
@@ -234,7 +234,7 @@ private fun addSystemColorTable(entries: List<SystemColorTable.Entry>) {
         packageName = FIREFOX_PACKAGE,
         packageId = (anyId ushr 24).toInt() and 0xFF,
         colorTypeId = (anyId ushr 16).toInt() and 0xFF,
-        entries = entries,
+        entries = entries.distinctBy { it.config to it.entry },
     )
     resourceFile("assets/${RuntimeExtension.TABLE_ASSET}", copy = false).apply {
         parentFile.mkdirs()
@@ -352,7 +352,7 @@ private const val ENGINE_VIEW_CLASS = "Lmozilla/components/browser/engine/gecko/
 /**
  * While a page loads, GeckoView is covered with #2A2A2E (dark) or white (light), hard-coded in
  * `GeckoEngineView.setColorScheme`. With system colors, use the color of the background of Firefox:
- * the tone of Nova Gray 75 (dark) and Nova Gray 5 (light) in the secondary system palette.
+ * the tone of Nova Gray 75 (dark) and Nova Gray 5 (light) in the neutral system palette.
  */
 private fun recolorPageLoadingCover(host: MutableClass) {
     val classDef = classDefByOrNull(ENGINE_VIEW_CLASS) ?: run {
@@ -376,7 +376,7 @@ private fun recolorPageLoadingCover(host: MutableClass) {
             val surface = covers[color] ?: return@forEach
             val register = (instruction as OneRegisterInstruction).registerA
 
-            val helper = SystemColors.addIntHelper(host, SystemColors.dynamicKey(SystemColors.Palette.SECONDARY, surface))
+            val helper = SystemColors.addIntHelper(host, SystemColors.dynamicKey(SystemColors.Palette.NEUTRAL, surface))
             method.addInstructions(
                 index + 1,
                 """
