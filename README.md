@@ -6,7 +6,7 @@
   background follow the system palette (wallpaper colors or the colors picked in the system settings),
   like the system settings do. No re-patching after a wallpaper change: tap
   **Settings → Customize → Apply system colors** and Firefox restarts with the new colors.
-  The **System colors** switch next to it turns this off (Firefox restarts to apply it).
+  The **System colors** switch next to it turns this off (applied by the same button).
   The settings are translated into every language Firefox has.
 - **Any color**: on older Android versions, or with system colors turned off, a color of your choice
   (presets or any `#RRGGBB`). The lightness of every tone of the Firefox palette is kept, so contrast

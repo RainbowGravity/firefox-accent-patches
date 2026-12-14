@@ -24,11 +24,11 @@ import java.io.StringReader
  *   [SystemColorTable] (the colors resources of Firefox as references to system colors) as a
  *   [android.content.res.loader.ResourcesLoader] and adds it to the resources of the application and of
  *   every activity, before the activity is created. The colors of the APK are the static ones, so with
- *   the setting off, or if anything fails here, Firefox shows those. Also restarts Firefox when the
- *   setting changes, as the colors of the Compose UI are read once, when Firefox starts.
+ *   the setting off, or if anything fails here, Firefox shows those.
  *
  * `app.fxaccent.RestartActivity`, in its own process: stops the processes of Firefox and starts it again,
- * the way ProcessPhoenix does. Started by the setting and by the "Apply system colors" button.
+ * the way ProcessPhoenix does. Started by the "Apply system colors" button: the colors of the Compose UI
+ * are read once, when Firefox starts, so a new setting or system palette applies after a restart.
  */
 internal object RuntimeExtension {
     const val CLASS = "Lapp/fxaccent/FxColors;"
@@ -114,17 +114,11 @@ internal object RuntimeExtension {
         .class public final Lapp/fxaccent/FxColors;
         .super Ljava/lang/Object;
         .implements Landroid/app/Application${'$'}ActivityLifecycleCallbacks;
-        .implements Landroid/content/SharedPreferences${'$'}OnSharedPreferenceChangeListener;
 
         # 0: not read yet, 1: on, 2: off.
         .field private static state:I
 
         .field private static loader:Landroid/content/res/loader/ResourcesLoader;
-
-        .field private static application:Landroid/content/Context;
-
-        # SharedPreferences keeps its listeners in a weak map.
-        .field private static listener:Lapp/fxaccent/FxColors;
 
         .method public constructor <init>()V
             .registers 1
@@ -230,9 +224,8 @@ internal object RuntimeExtension {
             invoke-static { p0 }, Lapp/fxaccent/FxColors;->read(Landroid/content/Context;)I
             move-result v0
             sput v0, Lapp/fxaccent/FxColors;->state:I
-            sget v0, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
-            const/16 v1, 0x1f
-            if-lt v0, v1, :done
+            const/4 v1, 0x1
+            if-ne v0, v1, :done
             # Only the main process shows UI. The others (Gecko content, crash reporter, restart) would
             # only race to write the same file.
             invoke-static { }, Landroid/app/Application;->getProcessName()Ljava/lang/String;
@@ -242,23 +235,14 @@ internal object RuntimeExtension {
             invoke-virtual { v1, v0 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
             move-result v0
             if-eqz v0, :done
-            sput-object p0, Lapp/fxaccent/FxColors;->application:Landroid/content/Context;
-            new-instance v0, Lapp/fxaccent/FxColors;
-            invoke-direct { v0 }, Lapp/fxaccent/FxColors;-><init>()V
-            sput-object v0, Lapp/fxaccent/FxColors;->listener:Lapp/fxaccent/FxColors;
-            invoke-static { p0 }, Lapp/fxaccent/FxColors;->preferences(Landroid/content/Context;)Landroid/content/SharedPreferences;
-            move-result-object v1
-            invoke-interface { v1, v0 }, Landroid/content/SharedPreferences;->registerOnSharedPreferenceChangeListener(Landroid/content/SharedPreferences${'$'}OnSharedPreferenceChangeListener;)V
-            sget v0, Lapp/fxaccent/FxColors;->state:I
-            const/4 v1, 0x1
-            if-ne v0, v1, :done
             invoke-static { p0 }, Lapp/fxaccent/FxColors;->createLoader(Landroid/content/Context;)Landroid/content/res/loader/ResourcesLoader;
             move-result-object v0
             sput-object v0, Lapp/fxaccent/FxColors;->loader:Landroid/content/res/loader/ResourcesLoader;
             invoke-virtual { p0 }, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
             move-result-object v0
             invoke-static { v0 }, Lapp/fxaccent/FxColors;->attach(Landroid/content/res/Resources;)V
-            sget-object v0, Lapp/fxaccent/FxColors;->listener:Lapp/fxaccent/FxColors;
+            new-instance v0, Lapp/fxaccent/FxColors;
+            invoke-direct { v0 }, Lapp/fxaccent/FxColors;-><init>()V
             invoke-virtual { p0, v0 }, Landroid/app/Application;->registerActivityLifecycleCallbacks(Landroid/app/Application${'$'}ActivityLifecycleCallbacks;)V
             :try_end
             .catchall { :try_start .. :try_end } :failed
@@ -266,9 +250,7 @@ internal object RuntimeExtension {
             return-void
             :failed
             move-exception v0
-            # The views keep the static colors: make the Compose colors match them.
-            const/4 v1, 0x2
-            sput v1, Lapp/fxaccent/FxColors;->state:I
+            # The views keep the static colors, the Compose colors still follow the system.
             const/4 v1, 0x0
             sput-object v1, Lapp/fxaccent/FxColors;->loader:Landroid/content/res/loader/ResourcesLoader;
             const-string v1, "FxAccent"
@@ -322,11 +304,7 @@ internal object RuntimeExtension {
             sget-object v0, Lapp/fxaccent/FxColors;->loader:Landroid/content/res/loader/ResourcesLoader;
             if-eqz v0, :done
             if-eqz p0, :done
-            invoke-virtual { p0 }, Landroid/content/res/Resources;->getLoaders()Ljava/util/List;
-            move-result-object v1
-            invoke-interface { v1, v0 }, Ljava/util/List;->contains(Ljava/lang/Object;)Z
-            move-result v1
-            if-nez v1, :done
+            # Resources.getLoaders() is a hidden API. addLoaders ignores a loader the Resources already has.
             const/4 v1, 0x1
             new-array v1, v1, [Landroid/content/res/loader/ResourcesLoader;
             const/4 v2, 0x0
@@ -344,38 +322,6 @@ internal object RuntimeExtension {
             invoke-static { v0 }, Lapp/fxaccent/FxColors;->attach(Landroid/content/res/Resources;)V
             :try_end
             .catchall { :try_start .. :try_end } :failed
-            return-void
-            :failed
-            move-exception v0
-            const-string v1, "FxAccent"
-            invoke-static { v1, v1, v0 }, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
-            return-void
-        .end method
-
-        # The setting changed: write it now, as the restart stops this process, and restart.
-        .method public onSharedPreferenceChanged(Landroid/content/SharedPreferences;Ljava/lang/String;)V
-            .registers 6
-            :try_start
-            const-string v0, "$PREFERENCE_KEY"
-            invoke-virtual { v0, p2 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-            move-result v0
-            if-eqz v0, :done
-            invoke-interface { p1 }, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences${'$'}Editor;
-            move-result-object v0
-            invoke-interface { v0 }, Landroid/content/SharedPreferences${'$'}Editor;->commit()Z
-            sget-object v0, Lapp/fxaccent/FxColors;->application:Landroid/content/Context;
-            if-eqz v0, :done
-            new-instance v1, Landroid/content/Intent;
-            invoke-direct { v1 }, Landroid/content/Intent;-><init>()V
-            const-string v2, "$RESTART_ACTIVITY"
-            invoke-virtual { v1, v0, v2 }, Landroid/content/Intent;->setClassName(Landroid/content/Context;Ljava/lang/String;)Landroid/content/Intent;
-            # FLAG_ACTIVITY_NEW_TASK
-            const/high16 v2, 0x10000000
-            invoke-virtual { v1, v2 }, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
-            invoke-virtual { v0, v1 }, Landroid/content/Context;->startActivity(Landroid/content/Intent;)V
-            :try_end
-            .catchall { :try_start .. :try_end } :failed
-            :done
             return-void
             :failed
             move-exception v0

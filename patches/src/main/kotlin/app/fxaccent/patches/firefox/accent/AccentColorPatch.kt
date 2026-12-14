@@ -294,7 +294,7 @@ private fun addSystemColorsSetting() {
             setAttribute("android:defaultValue", "true")
             setAttribute("android:title", "@string/$SETTING_TITLE")
             setAttribute("android:summary", "@string/$SETTING_SUMMARY")
-            setAttribute("app:iconSpaceReserved", "false")
+            setAttribute("app:iconSpaceReserved", "true")
             setAttribute("app:isPreferenceVisible", "@bool/$SETTING_VISIBLE")
         }
 
@@ -303,8 +303,7 @@ private fun addSystemColorsSetting() {
             setAttribute("android:key", "pref_key_fxaccent_apply_system_colors")
             setAttribute("android:title", "@string/$RESTART_TITLE")
             setAttribute("android:summary", "@string/$RESTART_SUMMARY")
-            setAttribute("android:dependency", RuntimeExtension.PREFERENCE_KEY)
-            setAttribute("app:iconSpaceReserved", "false")
+            setAttribute("app:iconSpaceReserved", "true")
             setAttribute("app:isPreferenceVisible", "@bool/$SETTING_VISIBLE")
             appendChild("intent") {
                 setAttribute("android:targetPackage", FIREFOX_PACKAGE)
