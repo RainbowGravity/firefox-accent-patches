@@ -1,3 +1,9 @@
+## [1.1.0-dev.1](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.0.1...v1.1.0-dev.1) (2026-12-14)
+
+### ✨ New Features
+
+* System colors switch, restart button and light theme fixes ([fa8bf2e](https://github.com/RainbowGravity/firefox-accent-patches/commit/fa8bf2e623b5567a3a9bbcb6cdab5dc3bc858e67))
+
 ## [1.0.1](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.0.0...v1.0.1) (2026-12-14)
 
 ## 1.0.0 (2026-12-14)
