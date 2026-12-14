@@ -1,7 +1,8 @@
 {
-  "created_at": "2026-12-14T20:00:48",
-  "description": "## 1.0.0 (2026-12-14)\n\n### ✨ New Features\n\n* Custom accent color patch for Firefox for Android ([6257462](https://github.com/RainbowGravity/firefox-accent-patches/commit/62574629db9deed2a06cdb5606a69e9e56cbc3b8))",
-  "download_url": "https://github.com/RainbowGravity/firefox-accent-patches/releases/download/v1.0.0/patches-1.0.0.mpp",
+  "created_at": "2026-12-14T20:35:35",
+  "description": "## [1.0.1](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.0.0...v1.0.1) (2026-12-14)",
+  "download_url": "https://github.com/RainbowGravity/firefox-accent-patches/releases/download/v1.0.1/patches-1.0.1.mpp",
   "signature_download_url": "",
-  "version": "1.0.0"
+  "version": "1.0.1",
+  "public_key": "10l5PgkLOv+5X+NeZxIHZfRubg0SzXYZNEK5an0HnW8="
 }
