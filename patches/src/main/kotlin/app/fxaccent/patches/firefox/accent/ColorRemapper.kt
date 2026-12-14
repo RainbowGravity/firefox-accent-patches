@@ -26,13 +26,17 @@ internal class ColorRemapper(seed: Int, includeSurfaces: Boolean, includeNeutral
 
         val colors = PurplePalette.ACCENT + if (includeSurfaces) PurplePalette.SURFACES else emptySet()
 
-        mapping = colors.associateWith { rgb ->
+        fun recolor(rgb: Int, hue: Double): Int {
             val original = OkLch.fromRgb(rgb)
-            val hue = (original.h + hueShift).mod(360.0)
             val maxChroma = OkLch.maxChroma(original.l, hue)
             val chroma = (saturation(original) * saturationScale).coerceIn(0.0, 1.0) * maxChroma
-            OkLch(original.l, chroma, hue).toRgbOrNull() ?: rgb
-        } + if (includeNeutrals) PurplePalette.NEUTRALS.associateWith { it } else emptyMap()
+            return OkLch(original.l, chroma, hue).toRgbOrNull() ?: rgb
+        }
+
+        mapping = colors.associateWith { rgb -> recolor(rgb, (OkLch.fromRgb(rgb).h + hueShift).mod(360.0)) } +
+            // Not violet: rotating their hue would not land on the chosen one, so they take it as it is.
+            (if (includeSurfaces) PurplePalette.TINTED.associateWith { rgb -> recolor(rgb, chosen.h) } else emptyMap()) +
+            (if (includeNeutrals) PurplePalette.NEUTRALS.associateWith { it } else emptyMap())
     }
 
     /** The recolored color for [argb] with its alpha kept, or null if it is not a purple of Firefox. */

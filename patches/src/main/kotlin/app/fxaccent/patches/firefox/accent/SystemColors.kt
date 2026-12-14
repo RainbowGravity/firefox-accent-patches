@@ -13,8 +13,11 @@ import kotlin.math.roundToInt
  * the system settings), exposed as public framework colors `android.R.color.system_<palette>_<tone>`.
  *
  * Every purple tone of Firefox is mapped at patch time to the system color of the closest tone:
- * accent purples to `system_accent1_*`, violet-tinted grays to `system_neutral2_*`,
- * and the grays of backgrounds and surfaces to `system_neutral1_*`.
+ * accent purples to `system_accent1_*`, and the grays and tinted grays of backgrounds, surfaces and text
+ * to `system_accent2_*`, the secondary palette the system settings take their backgrounds from.
+ *
+ * Whether system colors are used is decided at runtime by [RuntimeExtension.CLASS], from the setting
+ * added to Settings > Customize.
  */
 internal object SystemColors {
 
@@ -27,20 +30,19 @@ internal object SystemColors {
      * change, and the 13 colors of a palette have consecutive ids.
      * Source: frameworks/base/core/res/res/values/public-final.xml.
      */
-    private const val NEUTRAL1_0 = 0x0106001d
-    private const val NEUTRAL2_0 = 0x0106002a
     private const val ACCENT1_0 = 0x01060037
+    private const val ACCENT2_0 = 0x01060044
 
     enum class Palette(val resourcePrefix: String, val firstId: Int) {
         ACCENT("system_accent1", ACCENT1_0),
-        NEUTRAL_VARIANT("system_neutral2", NEUTRAL2_0),
-        NEUTRAL("system_neutral1", NEUTRAL1_0),
+
+        /** Secondary palette: the tinted backgrounds of the system settings come from it. */
+        SECONDARY("system_accent2", ACCENT2_0),
     }
 
     fun paletteOf(argb: Int): Palette? = when (argb and 0xFFFFFF) {
         in PurplePalette.ACCENT -> Palette.ACCENT
-        in PurplePalette.SURFACES -> Palette.NEUTRAL_VARIANT
-        in PurplePalette.NEUTRALS -> Palette.NEUTRAL
+        in PurplePalette.SURFACES, in PurplePalette.TINTED, in PurplePalette.NEUTRALS -> Palette.SECONDARY
         else -> null
     }
 
@@ -72,6 +74,9 @@ internal object SystemColors {
     fun resourceReference(palette: Palette, argb: Int) =
         "@android:color/${palette.resourcePrefix}_${SUFFIXES[toneIndex(argb)]}"
 
+    /** The id (android.R.color) of the system color with the tone closest to [argb]. */
+    fun resourceId(palette: Palette, argb: Int) = palette.firstId + toneIndex(argb)
+
     private fun toneIndex(argb: Int): Int {
         val tone = lStar(argb)
         return TONES.indices.minBy { abs(TONES[it] - tone) }
@@ -93,8 +98,9 @@ internal object SystemColors {
     /**
      * Adds the runtime helpers to [host]:
      *
-     * - `fxSystemColor(I)I`: the system color of a framework color id, or 0 below Android 12
-     *   or if it cannot be read. System colors are opaque, so 0 is never a valid color.
+     * - `fxSystemColor(I)I`: the system color of a framework color id, or 0 below Android 12, when system
+     *   colors are turned off in the settings, or if it cannot be read. System colors are opaque, so 0 is
+     *   never a valid color.
      * - `fxDynamicColor(II)I`: (key of [dynamicKey], fallback ARGB) -> the system color of that tone with
      *   the alpha of the fallback, or the fallback.
      * - `fxDynamicColor(J)J`: the same for a long with the key in the high 32 bits and the fallback
@@ -115,6 +121,9 @@ internal object SystemColors {
                 const/16 v1, 0x1f
                 if-lt v0, v1, :unavailable
                 :try_start
+                invoke-static { }, ${RuntimeExtension.ENABLED}
+                move-result v0
+                if-eqz v0, :unavailable
                 const-string v0, "android.app.ActivityThread"
                 invoke-static { v0 }, Ljava/lang/Class;->forName(Ljava/lang/String;)Ljava/lang/Class;
                 move-result-object v0

@@ -2,16 +2,18 @@
 
 [Morphe](https://morphe.software) patches for **Firefox for Android** that replace its purple accent color.
 
-- **Material You**: on Android 12+ the accent, backgrounds and surfaces follow the system palette
-  (wallpaper colors or the colors picked in the system settings), like the system apps do.
-  No re-patching after a wallpaper change: just restart Firefox.
+- **Material You**: on Android 12+ the accent, backgrounds, surfaces, the homepage and the page loading
+  background follow the system palette (wallpaper colors or the colors picked in the system settings),
+  like the system settings do. No re-patching after a wallpaper change: tap
+  **Settings → Customize → Apply system colors** and Firefox restarts with the new colors.
+  The **System colors** switch next to it turns this off (Firefox restarts to apply it).
+  The settings are translated into every language Firefox has.
 - **Any color**: on older Android versions, or with system colors turned off, a color of your choice
   (presets or any `#RRGGBB`). The lightness of every tone of the Firefox palette is kept, so contrast
   in the light, dark and private themes stays as Firefox designed it.
 
-Патчи [Morphe](https://morphe.software) для **Firefox для Android**, которые заменяют фиолетовый акцентный цвет:
-на Android 12+ цвета (акцент, фоны, поверхности) берутся из системной палитры Material You, на более старых
-версиях — выбранный цвет.
+Restarting closes private tabs, as quitting Firefox does. The colors of Firefox's interface are read once,
+when it starts, so they cannot change while it runs.
 
 ## ❓ How to use these patches
 
@@ -32,9 +34,9 @@ Use a full Firefox APK, for example the official one from
 
 | Option | Default | Description |
 |---|---|---|
-| `systemColors` | `true` | Android 12+: take the colors from the system palette (Material You) |
+| `systemColors` | `true` | Android 12+: take the colors from the system palette (Material You), and add the switch and the "Apply system colors" button to Settings → Customize |
 | `accentColor` | `#2F6FE4` | Color for Android < 12 or with system colors off. Presets or any `#RRGGBB` |
-| `tintSurfaces` | `true` | Also recolor backgrounds, surfaces and the private mode background |
+| `tintSurfaces` | `true` | Also recolor backgrounds, surfaces, the homepage gradient and the private mode background |
 | `keepPurpleTabGroup` | `true` | Keep the colors of tab groups as they are |
 
 ## 🩹 Patches list

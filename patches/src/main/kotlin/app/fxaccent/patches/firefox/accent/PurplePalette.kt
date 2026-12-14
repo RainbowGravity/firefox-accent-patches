@@ -24,6 +24,8 @@ internal object PurplePalette {
         0x9059FF, 0x7542E5, 0x592ACB, 0x45278D, 0x321C64,
         // Protection panel banner gradient (ProtectionPanelBanner.kt)
         0xE9DAFB,
+        // Background of the mobile device icon (synced tabs, send tab)
+        0xD4C1FA,
     )
 
     /**
@@ -41,11 +43,25 @@ internal object PurplePalette {
         0x291D4F, 0x271948, 0x241541, 0x20123A, 0x1D1133,
         // Dark splash screen background
         0x210340,
+        // Protections dashboard chip (dark and private themes), private toolbar outline on the homepage
+        0x3D3264, 0xD9D0F5, 0x564A75,
+    )
+
+    /**
+     * Tinted backgrounds of other hues: the gradient of the homepage ("edge to edge" wallpaper, the default
+     * since 162), pink in the light theme and navy in the dark theme. They take the hue of the chosen color,
+     * not a rotated one, and follow the same system palette as the other backgrounds.
+     */
+    val TINTED = setOf(
+        // homepage_edge_to_edge_gradient_start / _end, light theme
+        0xF7EAE8, 0xF8F3F4,
+        // homepage_edge_to_edge_gradient_start / _end, dark theme
+        0x0A1A3B, 0x293564,
     )
 
     /**
      * Nova Gray 0..90: backgrounds, surfaces and containers of the light and dark themes.
-     * Only replaced by the system neutral palette (Android 12+), never by the static accent color.
+     * Only replaced by the system palette (Android 12+), never by the static accent color.
      * Black and white (OLED theme, lowest surface) are not in it and stay as they are.
      */
     val NEUTRALS = setOf(

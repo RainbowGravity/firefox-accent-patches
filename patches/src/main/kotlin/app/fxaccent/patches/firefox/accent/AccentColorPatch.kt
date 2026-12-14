@@ -10,8 +10,11 @@ import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.listDecodableFiles
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.patch.stringOption
+import app.morphe.patcher.resource.ResourceType
+import app.morphe.patcher.resource.resourceId
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
@@ -26,6 +29,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import java.io.ByteArrayInputStream
 import java.util.logging.Logger
 
 /**
@@ -60,14 +64,18 @@ val accentColorPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_FIREFOX)
 
+    // app.fxaccent.FxColors: the setting and the system colors of the views at runtime.
+    extendWith { ByteArrayInputStream(RuntimeExtension.dex()) }
+
     val systemColors by booleanOption(
         key = "systemColors",
         default = true,
         title = "Use system colors (Material You)",
         description = "On Android 12 and newer, take the colors from the system palette, " +
             "like the system settings do: they follow the wallpaper or the colors picked in the system " +
-            "settings, without patching again (restart Firefox after a change). " +
-            "The accent color below is used on older Android versions.",
+            "settings, without patching again (Settings > Customize > Apply system colors restarts Firefox with them). " +
+            "Can be turned off in Firefox: Settings > Customize > System colors. " +
+            "The accent color below is used on older Android versions and when turned off.",
     )
 
     val accentColor by stringOption(
@@ -94,8 +102,9 @@ val accentColorPatch = patch(
         default = true,
         title = "Tint surfaces",
         description = "Also recolor the violet-tinted grays of backgrounds and text, " +
-            "including the dark violet background of private browsing. With system colors, " +
-            "the backgrounds and surfaces also follow the neutral colors of the system.",
+            "including the dark violet background of private browsing and the homepage gradient. " +
+            "With system colors, backgrounds, surfaces and the page loading background follow the " +
+            "secondary system palette, like the system settings.",
     )
 
     val keepPurpleTabGroup by booleanOption(
@@ -114,28 +123,52 @@ val accentColorPatch = patch(
         val remapper = ColorRemapper(seed and 0xFFFFFF, tint, includeNeutrals = tint && useSystemColors)
         logger.info { "Accent color ${formatColor(seed)}, palette mapping:\n${remapper.describe()}" }
 
-        recolorResources(remapper, useSystemColors)
+        val systemColorEntries = recolorResources(remapper, useSystemColors)
 
-        val novaFields = recolorCompose(remapper, useSystemColors)
+        val (novaFields, host) = recolorCompose(remapper, useSystemColors)
         if (keepPurpleTabGroup != false) restoreTabGroupColors(novaFields)
+
+        if (useSystemColors) {
+            addSystemColorTable(systemColorEntries)
+            addSystemColorsSetting()
+            installRuntime()
+            if (tint) recolorPageLoadingCover(host)
+        }
     }
 }
 
 // region Resources (Views: settings, dialogs, system bars, overscroll)
 
 /**
- * Colors files whose colors also get an Android 12+ variant with system colors,
- * and the file of that variant. Firefox has no purple in its other qualified colors files.
+ * The configuration of a values directory, such as `res/values-night-v27/colors.xml`, if it only has the
+ * qualifiers the system color table supports (night mode and SDK version). Others have no purple.
  */
-private val SYSTEM_COLOR_VARIANTS = mapOf(
-    "res/values/colors.xml" to "res/values-v31/colors.xml",
-    "res/values-night/colors.xml" to "res/values-night-v31/colors.xml",
-)
+private fun configOf(path: String): List<SystemColorTable.Config>? {
+    val qualifiers = path.substringAfter("res/values").substringBefore('/').split('-').filter { it.isNotEmpty() }
+    var night = false
+    var sdk = 0
+    qualifiers.forEach { qualifier ->
+        when {
+            qualifier == "night" -> night = true
+            qualifier.matches(Regex("v\\d+")) -> sdk = qualifier.drop(1).toInt()
+            else -> return null
+        }
+    }
+    val config = SystemColorTable.Config(night, sdk)
+    // The night qualifier implies API 8: a decoder may or may not have dropped that -v8. The loader
+    // overrides a color of an equal configuration, or wins with a more specific one, so add both.
+    return if (night && sdk < 8) listOf(config, SystemColorTable.Config(true, 8)) else listOf(config)
+}
 
-private fun recolorResources(remapper: ColorRemapper, useSystemColors: Boolean) {
+/**
+ * Recolors the colors resources statically: the colors of the APK are those without system colors.
+ *
+ * @return With [useSystemColors], the same colors as references to system colors, for the table that
+ * replaces them at runtime.
+ */
+private fun recolorResources(remapper: ColorRemapper, useSystemColors: Boolean): List<SystemColorTable.Entry> {
     var changed = 0
-    // Variant file -> color name -> reference to a system color.
-    val systemVariants = mutableMapOf<String, MutableMap<String, String>>()
+    val systemColorEntries = mutableListOf<SystemColorTable.Entry>()
 
     listDecodableFiles("res/values*/colors.xml").forEach { path ->
         resourceXml(path).use { colors ->
@@ -161,32 +194,26 @@ private fun recolorResources(remapper: ColorRemapper, useSystemColors: Boolean) 
                 }
 
                 // A color resource cannot add alpha to a reference, so translucent purples
-                // keep the accent color also on Android 12+.
-                val variant = SYSTEM_COLOR_VARIANTS[path]
+                // keep the accent color also with system colors.
+                val configs = configOf(path)
                 val palette = SystemColors.paletteOf(argb)
-                if (useSystemColors && variant != null && palette != null && (argb ushr 24) == 0xFF) {
-                    systemVariants.getOrPut(variant) { linkedMapOf() }[name] =
-                        SystemColors.resourceReference(palette, argb)
+                if (useSystemColors && configs != null && palette != null && (argb ushr 24) == 0xFF) {
+                    val entry = (resourceId(ResourceType.COLOR, name) and 0xFFFF).toInt()
+                    configs.forEach { config ->
+                        systemColorEntries += SystemColorTable.Entry(
+                            config,
+                            entry,
+                            name,
+                            SystemColors.resourceId(palette, argb),
+                        )
+                    }
                 }
             }
         }
     }
 
     logger.info { "Recolored $changed color resources" }
-
-    // Android 12+ variants: the same colors as references to the system palette.
-    // copy = false adds the colors to the file of the APK, replacing those of the same name.
-    systemVariants.forEach { (variant, colors) ->
-        resourceXml(variant, copy = false).use { xml ->
-            colors.forEach { (name, reference) ->
-                xml.root.appendChild("color") {
-                    setAttribute("name", name)
-                    text = reference
-                }
-            }
-        }
-        logger.info { "Added ${colors.size} system colors to $variant" }
-    }
+    return systemColorEntries
 }
 
 private fun resolve(value: String, values: Map<String?, String>): String {
@@ -196,6 +223,173 @@ private fun resolve(value: String, values: Map<String?, String>): String {
         current = values[current.removePrefix("@color/")] ?: return current
     }
     return current
+}
+
+/** Writes the colors with system colors to the table [RuntimeExtension] loads. */
+private fun addSystemColorTable(entries: List<SystemColorTable.Entry>) {
+    if (entries.isEmpty()) throw PatchException("No colors found for system colors")
+
+    val anyId = resourceId(ResourceType.COLOR, entries.first().name)
+    val table = SystemColorTable.build(
+        packageName = FIREFOX_PACKAGE,
+        packageId = (anyId ushr 24).toInt() and 0xFF,
+        colorTypeId = (anyId ushr 16).toInt() and 0xFF,
+        entries = entries,
+    )
+    resourceFile("assets/${RuntimeExtension.TABLE_ASSET}", copy = false).apply {
+        parentFile.mkdirs()
+        writeBytes(table)
+    }
+    logger.info {
+        "Added ${entries.map { it.name }.distinct().size} system colors in " +
+            "${entries.map { it.config }.distinct().size} configurations (${table.size} bytes)"
+    }
+}
+
+// endregion
+
+// region Setting (Settings > Customize > System colors)
+
+private const val SETTING_TITLE = "fxaccent_system_colors_title"
+private const val SETTING_SUMMARY = "fxaccent_system_colors_summary"
+private const val RESTART_TITLE = "fxaccent_apply_system_colors_title"
+private const val RESTART_SUMMARY = "fxaccent_apply_system_colors_summary"
+private const val SETTING_VISIBLE = "fxaccent_system_colors_available"
+
+
+/**
+ * Adds a switch for system colors to the theme section of Settings > Customize, shown on Android 12+.
+ * The preference screen persists it to the default shared preferences, where [RuntimeExtension] reads it.
+ */
+private fun addSystemColorsSetting() {
+    val names = listOf(SETTING_TITLE, SETTING_SUMMARY, RESTART_TITLE, RESTART_SUMMARY)
+    SettingStrings.BY_QUALIFIER.forEach { (qualifier, texts) ->
+        val path = if (qualifier.isEmpty()) "res/values/strings.xml" else "res/values-$qualifier/strings.xml"
+        resourceXml(path, copy = false).use { strings ->
+            names.zip(texts).forEach { (name, value) ->
+                strings.root.appendChild("string") {
+                    setAttribute("name", name)
+                    text = SettingStrings.escape(value)
+                }
+            }
+        }
+    }
+    mapOf("res/values/bools.xml" to "false", "res/values-v31/bools.xml" to "true").forEach { (path, value) ->
+        resourceXml(path, copy = false).use { bools ->
+            bools.root.appendChild("bool") {
+                setAttribute("name", SETTING_VISIBLE)
+                text = value
+            }
+        }
+    }
+
+    resourceXml("res/xml/customization_preferences.xml").use { xml ->
+        val followDeviceTheme = xml.elements().firstOrNull {
+            it.attribute("android:key")?.endsWith("pref_key_follow_device_theme") == true
+        } ?: throw PatchException("Theme section not found in the customization settings")
+        val themeCategory = followDeviceTheme.parent!!
+
+        themeCategory.appendChild("androidx.preference.SwitchPreferenceCompat") {
+            setAttribute("android:key", RuntimeExtension.PREFERENCE_KEY)
+            setAttribute("android:defaultValue", "true")
+            setAttribute("android:title", "@string/$SETTING_TITLE")
+            setAttribute("android:summary", "@string/$SETTING_SUMMARY")
+            setAttribute("app:iconSpaceReserved", "false")
+            setAttribute("app:isPreferenceVisible", "@bool/$SETTING_VISIBLE")
+        }
+
+        // Opens RestartActivity: a preference with an intent starts it when clicked.
+        themeCategory.appendChild("androidx.preference.Preference") {
+            setAttribute("android:key", "pref_key_fxaccent_apply_system_colors")
+            setAttribute("android:title", "@string/$RESTART_TITLE")
+            setAttribute("android:summary", "@string/$RESTART_SUMMARY")
+            setAttribute("android:dependency", RuntimeExtension.PREFERENCE_KEY)
+            setAttribute("app:iconSpaceReserved", "false")
+            setAttribute("app:isPreferenceVisible", "@bool/$SETTING_VISIBLE")
+            appendChild("intent") {
+                setAttribute("android:targetPackage", FIREFOX_PACKAGE)
+                setAttribute("android:targetClass", RuntimeExtension.RESTART_ACTIVITY)
+            }
+        }
+    }
+
+    // In its own process, so it outlives the processes of Firefox it stops.
+    resourceXml("AndroidManifest.xml").use { manifest ->
+        manifest.elements("application").first().appendChild("activity") {
+            setAttribute("android:name", RuntimeExtension.RESTART_ACTIVITY)
+            setAttribute("android:process", ":fxaccent_restart")
+            setAttribute("android:exported", "false")
+            setAttribute("android:excludeFromRecents", "true")
+            setAttribute("android:noHistory", "true")
+            setAttribute("android:theme", "@android:style/Theme.NoDisplay")
+        }
+    }
+    logger.info { "Added the system colors setting and the restart to Settings > Customize" }
+}
+
+private const val FIREFOX_PACKAGE = "org.mozilla.firefox"
+
+/** Calls `FxColors.install(this)` first in `FenixApplication.onCreate()`. */
+private fun installRuntime() {
+    val application = classDefByOrNull(APPLICATION_CLASS)
+        ?: throw PatchException("$APPLICATION_CLASS not found")
+    val onCreate = mutableClassDefBy(application).methods.firstOrNull {
+        it.name == "onCreate" && it.parameterTypes.isEmpty() && it.returnType == "V"
+    } ?: throw PatchException("$APPLICATION_CLASS.onCreate() not found")
+
+    // p0 of an instance method is its last register.
+    val thisRegister = onCreate.implementation!!.registerCount - 1
+    onCreate.addInstructions(0, "invoke-static/range { v$thisRegister .. v$thisRegister }, ${RuntimeExtension.INSTALL}")
+}
+
+private const val APPLICATION_CLASS = "Lorg/mozilla/fenix/FenixApplication;"
+
+// endregion
+
+// region Page loading background
+
+private const val ENGINE_VIEW_CLASS = "Lmozilla/components/browser/engine/gecko/GeckoEngineView;"
+
+/**
+ * While a page loads, GeckoView is covered with #2A2A2E (dark) or white (light), hard-coded in
+ * `GeckoEngineView.setColorScheme`. With system colors, use the color of the background of Firefox:
+ * the tone of Nova Gray 75 (dark) and Nova Gray 5 (light) in the secondary system palette.
+ */
+private fun recolorPageLoadingCover(host: MutableClass) {
+    val classDef = classDefByOrNull(ENGINE_VIEW_CLASS) ?: run {
+        logger.warning("$ENGINE_VIEW_CLASS not found, the page loading background is not recolored")
+        return
+    }
+    val covers = mapOf(
+        0xFF2A2A2E.toInt() to 0xFF1D1B1F.toInt(),
+        0xFFFFFFFF.toInt() to 0xFFF7F6FB.toInt(),
+    )
+
+    var changed = 0
+    mutableClassDefBy(classDef).methods.forEach { method ->
+        val instructions = method.implementation?.instructions?.toList() ?: return@forEach
+        instructions.withIndex().reversed().forEach { (index, instruction) ->
+            val next = instructions.getOrNull(index + 1) ?: return@forEach
+            val reference = (next as? ReferenceInstruction)?.reference as? MethodReference ?: return@forEach
+            if (reference.name != "coverUntilFirstPaint") return@forEach
+            if (instruction.opcode !in setOf(Opcode.CONST, Opcode.CONST_4, Opcode.CONST_16)) return@forEach
+            val color = (instruction as NarrowLiteralInstruction).narrowLiteral
+            val surface = covers[color] ?: return@forEach
+            val register = (instruction as OneRegisterInstruction).registerA
+
+            val helper = SystemColors.addIntHelper(host, SystemColors.dynamicKey(SystemColors.Palette.SECONDARY, surface))
+            method.addInstructions(
+                index + 1,
+                """
+                    invoke-static/range { v$register .. v$register }, $helper
+                    move-result v$register
+                """,
+            )
+            changed++
+        }
+    }
+    if (changed == 0) logger.warning("The page loading background was not found, it is not recolored")
+    else logger.info { "Recolored $changed page loading backgrounds" }
 }
 
 // endregion
@@ -208,9 +402,13 @@ private fun resolve(value: String, values: Map<String?, String>): String {
  * With [useSystemColors], every literal is followed by a call that returns the system color of the
  * same tone on Android 12+, and the recolored accent color otherwise.
  *
- * @return The static fields of NovaColors that held a purple, with their original packed Compose color.
+ * @return The static fields of NovaColors that held a purple, with their original packed Compose color,
+ * and NovaColors, which has the helpers.
  */
-private fun recolorCompose(remapper: ColorRemapper, useSystemColors: Boolean): Map<FieldReference, Long> {
+private fun recolorCompose(
+    remapper: ColorRemapper,
+    useSystemColors: Boolean,
+): Pair<Map<FieldReference, Long>, MutableClass> {
     val classes = mutableListOf<ClassDef>()
     classDefForEach { if (it.sourceFile in COLOR_SOURCE_FILES) classes += it }
 
@@ -256,7 +454,7 @@ private fun recolorCompose(remapper: ColorRemapper, useSystemColors: Boolean): M
             if (useSystemColors) ", with system colors on Android 12+" else ""
     }
 
-    return novaFields
+    return novaFields to host
 }
 
 private fun patchLiteral(
