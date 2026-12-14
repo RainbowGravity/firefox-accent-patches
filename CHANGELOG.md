@@ -1,3 +1,5 @@
+## [1.0.1](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.0.0...v1.0.1) (2026-12-14)
+
 ## 1.0.0 (2026-12-14)
 
 ### ✨ New Features
