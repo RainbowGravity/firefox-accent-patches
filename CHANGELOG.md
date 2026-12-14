@@ -1,3 +1,9 @@
+## [1.1.0-dev.2](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.1.0-dev.1...v1.1.0-dev.2) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* Follow the system colors again, restart only from the Apply button ([bb5063d](https://github.com/RainbowGravity/firefox-accent-patches/commit/bb5063dbe75cbe06adb844e0fdd8499002ff3ea7))
+
 ## [1.1.0-dev.1](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.0.1...v1.1.0-dev.1) (2026-12-14)
 
 ### ✨ New Features
