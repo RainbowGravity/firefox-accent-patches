@@ -17,6 +17,7 @@ import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resource.resourceId
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31i
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction51l
@@ -150,6 +151,7 @@ val accentColorPatch = patch(
             addSystemColorTable(systemColorEntries)
             addSystemColorsSetting()
             installRuntime()
+            addRestartPrompt()
             if (tint) {
                 recolorPageLoadingCover(host)
                 recolorSurfaceBright(host)
@@ -340,8 +342,14 @@ private const val SETTING_VISIBLE = "fxaccent_system_colors_available"
  * The preference screen persists it to the default shared preferences, where [RuntimeExtension] reads it.
  */
 private fun addSystemColorsSetting() {
-    val names = listOf(SETTING_TITLE, SETTING_SUMMARY, RESTART_TITLE, RESTART_SUMMARY)
-    SettingStrings.BY_QUALIFIER.forEach { (qualifier, texts) ->
+    val names = listOf(
+        SETTING_TITLE, SETTING_SUMMARY, RESTART_TITLE, RESTART_SUMMARY,
+        RuntimeExtension.PROMPT_MESSAGE, RuntimeExtension.PROMPT_ACTION,
+    )
+    SettingStrings.BY_QUALIFIER.forEach { (qualifier, settingTexts) ->
+        val promptTexts = PromptStrings.BY_QUALIFIER[qualifier]
+            ?: throw PatchException("No popup texts for the language '$qualifier'")
+        val texts = settingTexts + promptTexts
         val path = if (qualifier.isEmpty()) "res/values/strings.xml" else "res/values-$qualifier/strings.xml"
         resourceXml(path, copy = false).use { strings ->
             names.zip(texts).forEach { (name, value) ->
@@ -405,6 +413,55 @@ private fun addSystemColorsSetting() {
 }
 
 private const val FIREFOX_PACKAGE = "org.mozilla.firefox"
+
+/**
+ * Adds `fxShow(View, message, action, onAction)` to Firefox's snackbar delegate, the popup of "Tab closed /
+ * Undo": [RuntimeExtension] calls it to offer a restart after the system colors change. The method it calls
+ * has a name R8 changes between versions, so it is found by its parameters.
+ */
+private fun addRestartPrompt() {
+    val string = "Ljava/lang/String;"
+    val classDef = classDefByOrNull(RuntimeExtension.SNACKBAR_CLASS)
+    val show = classDef?.methods?.firstOrNull { method ->
+        val parameters = method.parameterTypes.map { it.toString() }
+        AccessFlags.PUBLIC.isSet(method.accessFlags) && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+            method.returnType == "V" && parameters.size == 9 &&
+            parameters[0] == "Landroid/view/View;" && parameters[1] == string && parameters[2] == string &&
+            parameters[3].startsWith("L") && parameters[4] == "I" && parameters[5] == "Z" &&
+            parameters[6] == string && parameters[7] == "Z" && parameters[8] == "Lkotlin/jvm/functions/Function1;"
+    }
+    val constructor = classDef?.methods?.any {
+        it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/View;")
+    } == true
+    if (classDef == null || show == null || !constructor) {
+        logger.warning("Firefox's snackbar was not found: no popup offers a restart after the system colors change")
+        return
+    }
+
+    val showReference = "${classDef.type}->${show.name}(${show.parameterTypes.joinToString("")})V"
+    // Arguments: anchor, message, no second line, no text overflow, long duration (like "Tab closed"),
+    // not an error, the action, no close button, the action callback.
+    mutableClassDefBy(classDef).addSmaliMethod(
+        "public static fxShow(Landroid/view/View;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V",
+        """
+            .registers 14
+            new-instance v0, ${classDef.type}
+            invoke-direct { v0, p0 }, ${classDef.type}-><init>(Landroid/view/View;)V
+            move-object v1, p0
+            move-object v2, p1
+            const/4 v3, 0x0
+            const/4 v4, 0x0
+            const/4 v5, 0x0
+            const/4 v6, 0x0
+            move-object v7, p2
+            const/4 v8, 0x0
+            move-object v9, p3
+            invoke-virtual/range { v0 .. v9 }, $showReference
+            return-void
+        """,
+    )
+    logger.info { "Added the popup offering a restart after the system colors change" }
+}
 
 /** Calls `FxColors.install(this)` first in `FenixApplication.onCreate()`. */
 private fun installRuntime() {

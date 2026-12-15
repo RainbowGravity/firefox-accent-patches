@@ -9,6 +9,7 @@
   of the toolbar, and the menu notification dot takes the accent. No re-patching after a wallpaper change: tap
   **Settings → Customize → Apply system colors** and Firefox restarts with the new colors.
   The **System colors** switch next to it turns this off (applied by the same button).
+  When the system colors change while Firefox runs, a popup offers the same restart.
   The settings are translated into every language Firefox has.
 - **Any color**: on older Android versions, or with system colors turned off, the original Firefox
   colors by default, or a color of your choice (presets or any `#RRGGBB`). The lightness of every tone

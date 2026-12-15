@@ -25,6 +25,9 @@ import java.io.StringReader
  *   [android.content.res.loader.ResourcesLoader] and adds it to the resources of the application and of
  *   every activity, before the activity is created. The colors of the APK are the static ones, so with
  *   the setting off, or if anything fails here, Firefox shows those.
+ * - `palette(Context)`: a hash of the system colors. The one of the first activity is kept; when the main
+ *   activity resumes with other ones (a palette change recreates it), `app.fxaccent.FxPrompt` shows
+ *   Firefox's snackbar "System colors changed / Restart", once per change.
  *
  * `app.fxaccent.RestartActivity`, in its own process: stops the processes of Firefox and starts it again,
  * the way ProcessPhoenix does. Started by the "Apply system colors" button: the colors of the Compose UI
@@ -42,6 +45,131 @@ internal object RuntimeExtension {
     const val TABLE_ASSET = "fxaccent/system-colors.arsc"
 
     const val RESTART_ACTIVITY = "app.fxaccent.RestartActivity"
+
+    /** Names of the strings of the popup offering a restart after the system colors change. */
+    const val PROMPT_MESSAGE = "fxaccent_palette_changed"
+    const val PROMPT_ACTION = "fxaccent_restart"
+
+    /** Firefox's own snackbar, the one of "Tab closed / Undo". The patch adds [SNACKBAR_SHOW] to it. */
+    const val SNACKBAR_CLASS = "Lorg/mozilla/fenix/snackbar/FenixSnackbarDelegate;"
+    const val SNACKBAR_SHOW =
+        "$SNACKBAR_CLASS->fxShow(Landroid/view/View;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V"
+
+    private val PROMPT_SOURCE = """
+        .class public final Lapp/fxaccent/FxPrompt;
+        .super Ljava/lang/Object;
+        .implements Ljava/lang/Runnable;
+        .implements Lkotlin/jvm/functions/Function1;
+
+        .field private final activity:Landroid/app/Activity;
+
+        .method public constructor <init>(Landroid/app/Activity;)V
+            .registers 2
+            invoke-direct { p0 }, Ljava/lang/Object;-><init>()V
+            iput-object p1, p0, Lapp/fxaccent/FxPrompt;->activity:Landroid/app/Activity;
+            return-void
+        .end method
+
+        # Shows the popup if the system colors changed since Firefox started and it was not shown for them.
+        .method public run()V
+            .registers 8
+            :try_start
+            iget-object v0, p0, Lapp/fxaccent/FxPrompt;->activity:Landroid/app/Activity;
+            invoke-virtual { v0 }, Landroid/app/Activity;->isFinishing()Z
+            move-result v1
+            if-nez v1, :done
+            invoke-virtual { v0 }, Landroid/app/Activity;->isDestroyed()Z
+            move-result v1
+            if-nez v1, :done
+            # The setting as it is now: it may have been turned off since Firefox started.
+            invoke-static { v0 }, Lapp/fxaccent/FxColors;->read(Landroid/content/Context;)I
+            move-result v1
+            const/4 v2, 0x1
+            if-ne v1, v2, :done
+            invoke-static { v0 }, Lapp/fxaccent/FxColors;->palette(Landroid/content/Context;)I
+            move-result v1
+            if-eqz v1, :done
+            sget v2, Lapp/fxaccent/FxColors;->startup:I
+            if-eqz v2, :done
+            if-ne v1, v2, :changed
+            # Back to the colors Firefox started with: a later change is new again, even to colors shown before.
+            const/4 v2, 0x0
+            sput v2, Lapp/fxaccent/FxColors;->shown:I
+            goto :done
+            :changed
+            sget v2, Lapp/fxaccent/FxColors;->shown:I
+            if-eq v1, v2, :done
+            sput v1, Lapp/fxaccent/FxColors;->shown:I
+
+            # Above the toolbar of a page, like "Tab closed"; else at the bottom of the window.
+            invoke-virtual { v0 }, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+            move-result-object v1
+            invoke-virtual { v0 }, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+            move-result-object v2
+            const-string v3, "dynamicSnackbarContainer"
+            const-string v4, "id"
+            invoke-virtual { v1, v3, v4, v2 }, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+            move-result v3
+            if-eqz v3, :content
+            invoke-virtual { v0, v3 }, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
+            move-result-object v4
+            if-eqz v4, :content
+            invoke-virtual { v4 }, Landroid/view/View;->isShown()Z
+            move-result v5
+            if-nez v5, :anchored
+            :content
+            const v3, 0x01020002
+            invoke-virtual { v0, v3 }, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
+            move-result-object v4
+            if-eqz v4, :done
+            :anchored
+            const-string v5, "string"
+            const-string v3, "$PROMPT_MESSAGE"
+            invoke-virtual { v1, v3, v5, v2 }, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+            move-result v3
+            invoke-virtual { v1, v3 }, Landroid/content/res/Resources;->getString(I)Ljava/lang/String;
+            move-result-object v3
+            const-string v6, "$PROMPT_ACTION"
+            invoke-virtual { v1, v6, v5, v2 }, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+            move-result v6
+            invoke-virtual { v1, v6 }, Landroid/content/res/Resources;->getString(I)Ljava/lang/String;
+            move-result-object v6
+            invoke-static { v4, v3, v6, p0 }, $SNACKBAR_SHOW
+            :try_end
+            .catchall { :try_start .. :try_end } :failed
+            :done
+            return-void
+            :failed
+            move-exception v0
+            const-string v1, "FxAccent"
+            const-string v2, "Cannot show the restart popup"
+            invoke-static { v1, v2, v0 }, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+            return-void
+        .end method
+
+        # The restart button: the same restart as the "Apply system colors" setting.
+        .method public invoke(Ljava/lang/Object;)Ljava/lang/Object;
+            .registers 5
+            :try_start
+            iget-object v0, p0, Lapp/fxaccent/FxPrompt;->activity:Landroid/app/Activity;
+            new-instance v1, Landroid/content/Intent;
+            invoke-direct { v1 }, Landroid/content/Intent;-><init>()V
+            const-string v2, "$RESTART_ACTIVITY"
+            invoke-virtual { v1, v0, v2 }, Landroid/content/Intent;->setClassName(Landroid/content/Context;Ljava/lang/String;)Landroid/content/Intent;
+            invoke-virtual { v0, v1 }, Landroid/app/Activity;->startActivity(Landroid/content/Intent;)V
+            :try_end
+            .catchall { :try_start .. :try_end } :failed
+            :done
+            const/4 v0, 0x0
+            return-object v0
+            :failed
+            move-exception v0
+            const-string v1, "FxAccent"
+            const-string v2, "Cannot restart Firefox"
+            invoke-static { v1, v2, v0 }, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+            goto :done
+        .end method
+    """.trimIndent()
 
     private val RESTART_SOURCE = """
         .class public final Lapp/fxaccent/RestartActivity;
@@ -120,6 +248,10 @@ internal object RuntimeExtension {
 
         .field private static loader:Landroid/content/res/loader/ResourcesLoader;
 
+        # Hash of the system colors when the first activity was created, and the last one the popup was shown for.
+        .field public static startup:I
+        .field public static shown:I
+
         .method public constructor <init>()V
             .registers 1
             invoke-direct { p0 }, Ljava/lang/Object;-><init>()V
@@ -167,7 +299,7 @@ internal object RuntimeExtension {
             return-object v0
         .end method
 
-        .method private static read(Landroid/content/Context;)I
+        .method public static read(Landroid/content/Context;)I
             .registers 4
             sget v0, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
             const/16 v1, 0x1f
@@ -216,6 +348,65 @@ internal object RuntimeExtension {
             move-exception v0
             const/4 v0, 0x0
             return-object v0
+        .end method
+
+        # A hash of the system colors this patch uses, 0 if unknown. The night mode does not change it: these
+        # colors have no night variants, and the surface tokens are explicit light and dark colors.
+        .method public static palette(Landroid/content/Context;)I
+            .registers 6
+            :try_start
+            invoke-virtual { p0 }, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+            move-result-object v0
+            const/16 v1, 0x11
+            # system_neutral1_0 .. system_neutral1_1000
+            const v2, 0x0106001d
+            const v3, 0x0106002a
+            invoke-static { v0, v1, v2, v3 }, Lapp/fxaccent/FxColors;->hash(Landroid/content/res/Resources;III)I
+            move-result v1
+            # system_accent1_0 .. system_accent1_1000
+            const v2, 0x01060037
+            const v3, 0x01060044
+            invoke-static { v0, v1, v2, v3 }, Lapp/fxaccent/FxColors;->hash(Landroid/content/res/Resources;III)I
+            move-result v1
+            # The Material surface colors, public since Android 14 (used on Android 16+).
+            sget v2, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+            const/16 v3, 0x22
+            if-lt v2, v3, :hashed
+            const v2, 0x0106006a
+            const v3, 0x01060075
+            invoke-static { v0, v1, v2, v3 }, Lapp/fxaccent/FxColors;->hash(Landroid/content/res/Resources;III)I
+            move-result v1
+            const v2, 0x01060095
+            const v3, 0x010600a0
+            invoke-static { v0, v1, v2, v3 }, Lapp/fxaccent/FxColors;->hash(Landroid/content/res/Resources;III)I
+            move-result v1
+            :hashed
+            :try_end
+            .catchall { :try_start .. :try_end } :failed
+            if-nez v1, :known
+            const/4 v1, 0x1
+            :known
+            return v1
+            :failed
+            move-exception v0
+            const/4 v0, 0x0
+            return v0
+        .end method
+
+        # Adds the colors of the ids from [p2] to [p3] (excluded) to the hash [p1].
+        .method private static hash(Landroid/content/res/Resources;III)I
+            .registers 7
+            :next
+            if-ge p2, p3, :done
+            mul-int/lit8 p1, p1, 0x1f
+            const/4 v0, 0x0
+            invoke-virtual { p0, p2, v0 }, Landroid/content/res/Resources;->getColor(ILandroid/content/res/Resources${'$'}Theme;)I
+            move-result v0
+            add-int/2addr p1, v0
+            add-int/lit8 p2, p2, 0x1
+            goto :next
+            :done
+            return p1
         .end method
 
         .method public static install(Landroid/app/Application;)V
@@ -320,6 +511,12 @@ internal object RuntimeExtension {
             invoke-virtual { p1 }, Landroid/app/Activity;->getResources()Landroid/content/res/Resources;
             move-result-object v0
             invoke-static { v0 }, Lapp/fxaccent/FxColors;->attach(Landroid/content/res/Resources;)V
+            # The system colors Firefox starts with: its first activity reads them.
+            sget v0, Lapp/fxaccent/FxColors;->startup:I
+            if-nez v0, :try_end
+            invoke-static { p1 }, Lapp/fxaccent/FxColors;->palette(Landroid/content/Context;)I
+            move-result v0
+            sput v0, Lapp/fxaccent/FxColors;->startup:I
             :try_end
             .catchall { :try_start .. :try_end } :failed
             return-void
@@ -340,8 +537,33 @@ internal object RuntimeExtension {
             return-void
         .end method
 
+        # A palette change recreates the main activity. Checked a moment after it resumes, once its views
+        # are laid out; not in the custom tabs (a subclass), where a restart makes no sense.
         .method public onActivityResumed(Landroid/app/Activity;)V
-            .registers 2
+            .registers 6
+            :try_start
+            invoke-virtual { p1 }, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+            move-result-object v0
+            invoke-virtual { v0 }, Ljava/lang/Class;->getName()Ljava/lang/String;
+            move-result-object v0
+            const-string v1, "org.mozilla.fenix.HomeActivity"
+            invoke-virtual { v1, v0 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+            move-result v0
+            if-eqz v0, :done
+            invoke-virtual { p1 }, Landroid/app/Activity;->getWindow()Landroid/view/Window;
+            move-result-object v0
+            invoke-virtual { v0 }, Landroid/view/Window;->getDecorView()Landroid/view/View;
+            move-result-object v0
+            new-instance v1, Lapp/fxaccent/FxPrompt;
+            invoke-direct { v1, p1 }, Lapp/fxaccent/FxPrompt;-><init>(Landroid/app/Activity;)V
+            const-wide/16 v2, 0x1f4
+            invoke-virtual { v0, v1, v2, v3 }, Landroid/view/View;->postDelayed(Ljava/lang/Runnable;J)Z
+            :try_end
+            .catchall { :try_start .. :try_end } :failed
+            :done
+            return-void
+            :failed
+            move-exception v0
             return-void
         .end method
 
@@ -369,7 +591,7 @@ internal object RuntimeExtension {
     /** The classes compiled to a DEX file. */
     fun dex(): ByteArray {
         val builder = DexBuilder(Opcodes.forApi(26))
-        listOf(SOURCE, RESTART_SOURCE).forEach { source -> compile(source, builder) }
+        listOf(SOURCE, RESTART_SOURCE, PROMPT_SOURCE).forEach { source -> compile(source, builder) }
 
         val store = MemoryDataStore(16 * 1024)
         builder.writeTo(store)
