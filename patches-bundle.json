@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-15T18:33:11",
-  "description": "## [1.2.0-dev.2](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.2.0-dev.1...v1.2.0-dev.2) (2026-12-15)\n\n### ✨ New Features\n\n* Follow the system palette with a switch, and name the settings after Material You ([f876bec](https://github.com/RainbowGravity/firefox-accent-patches/commit/f876bec86cd0eda3f366fc5377b1602eeab6be68))",
-  "download_url": "https://github.com/RainbowGravity/firefox-accent-patches/releases/download/v1.2.0-dev.2/patches-1.2.0-dev.2.mpp",
+  "created_at": "2026-12-15T20:36:31",
+  "description": "## [1.2.0-dev.3](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.2.0-dev.2...v1.2.0-dev.3) (2026-12-15)\n\n### ✨ New Features\n\n* Take the preset colors of the picker from the system ([01c48fe](https://github.com/RainbowGravity/firefox-accent-patches/commit/01c48fe6bde937c016523fa492348d5384a7cab5))",
+  "download_url": "https://github.com/RainbowGravity/firefox-accent-patches/releases/download/v1.2.0-dev.3/patches-1.2.0-dev.3.mpp",
   "signature_download_url": "",
-  "version": "1.2.0-dev.2",
+  "version": "1.2.0-dev.3",
   "public_key": "10l5PgkLOv+5X+NeZxIHZfRubg0SzXYZNEK5an0HnW8="
 }
