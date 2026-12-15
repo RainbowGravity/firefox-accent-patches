@@ -26,6 +26,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -129,6 +131,8 @@ val accentColorPatch = patch(
         logger.info { "Accent color ${formatColor(seed)}, palette mapping:\n${remapper.describe()}" }
 
         val systemColorEntries = recolorResources(remapper, useSystemColors)
+        // A surface: like the private mode, it keeps its purple without "Tint surfaces".
+        if (tint) recolorOnboardingBackground()
 
         val (novaFields, host) = recolorCompose(remapper, useSystemColors)
         // The blue tab group reads the information blues of NovaColors: it always stays blue.
@@ -141,7 +145,10 @@ val accentColorPatch = patch(
             addSystemColorTable(systemColorEntries)
             addSystemColorsSetting()
             installRuntime()
-            if (tint) recolorPageLoadingCover(host)
+            if (tint) {
+                recolorPageLoadingCover(host)
+                recolorSurfaceBright(host)
+            }
         }
     }
 }
@@ -245,6 +252,49 @@ private fun resolve(value: String, values: Map<String?, String>): String {
         current = values[current.removePrefix("@color/")] ?: return current
     }
     return current
+}
+
+/**
+ * The background of the onboarding ("Welcome to Firefox" with the terms of use, and the next pages):
+ * `OnboardingScreenKt.OnboardingBackground` paints the vector `nova_onboarding_background`. Its base color
+ * and the stops of its five gradients (inlined by aapt as `$nova_onboarding_background__0..4`) are literals,
+ * in drawable/ (light) and drawable-night/ (dark).
+ *
+ * Each purple literal becomes a reference to the palette color resource of the closest tone. Those are
+ * recolored by [recolorResources] and replaced at runtime by the system color table, so the drawable follows
+ * the chosen color, the system colors and the setting. The light clouds (#FCEEDE to white) stay as they are.
+ */
+private val ONBOARDING_BACKGROUND_COLORS = mapOf(
+    // Light: the base, then the wave from its foot to its crest
+    0xFCF5F0 to "novaGray5", // the background of Firefox
+    0xFAECF1 to "novaVioletDesaturated0",
+    0xF5D4F5 to "novaViolet10",
+    0xEEAEFC to "novaViolet20",
+    // Dark: the base, then the waves and clouds
+    0x210340 to "fx_mobile_splashscreen_background", // #210340 itself in the night theme
+    0x29074C to "photonInk80",
+    0x3E126D to "photonViolet90",
+    0x541D8F to "novaViolet60",
+)
+
+private fun recolorOnboardingBackground() {
+    var changed = 0
+    listDecodableFiles("res/drawable*/*nova_onboarding_background*.xml").forEach { path ->
+        resourceXml(path).use { xml ->
+            xml.elements().forEach { element ->
+                // android:fillColor of the vector, android:color of the gradient stops
+                listOf("android:fillColor", "android:color").forEach { attribute ->
+                    val argb = parseColorOrNull(element.attribute(attribute)) ?: return@forEach
+                    if ((argb ushr 24) != 0xFF) return@forEach
+                    val name = ONBOARDING_BACKGROUND_COLORS[argb and 0xFFFFFF] ?: return@forEach
+                    element.setAttribute(attribute, "@color/$name")
+                    changed++
+                }
+            }
+        }
+    }
+    if (changed == 0) logger.warning("The onboarding background was not found, it is not recolored")
+    else logger.info { "Recolored $changed colors of the onboarding background" }
 }
 
 /** Writes the colors with system colors to the table [RuntimeExtension] loads. */
@@ -411,6 +461,98 @@ private fun recolorPageLoadingCover(host: MutableClass) {
     }
     if (changed == 0) logger.warning("The page loading background was not found, it is not recolored")
     else logger.info { "Recolored $changed page loading backgrounds" }
+}
+
+// endregion
+
+// region Cards (surfaceBright)
+
+/** Index (from 0) of `surfaceBright` in the parameters of `lightColorScheme` / `darkColorScheme` of Material 3. */
+private const val SURFACE_BRIGHT_PARAMETER = 29
+
+/** `lightColorScheme` / `darkColorScheme` after R8: 36 colors, then the two masks of default arguments. */
+private val COLOR_SCHEME_PARAMETERS = List(36) { "J" } + listOf("I", "I")
+
+/**
+ * The cards of the main menu, the tab tray and the homepage use `surfaceBright` of the color schemes of
+ * AcornColors.kt: white in the light theme, novaGray65 in the dark one. White is not mapped, since text and
+ * icons use it too, so only the `surfaceBright` argument of the light and dark scheme builders is replaced:
+ * by the system color of cards (surface_bright) on Android 16+, by its own tone before.
+ */
+private fun recolorSurfaceBright(host: MutableClass) {
+    // The color stored into each field of NovaColors: const-wide <ARGB>, Color(J)J, sput-wide <field>.
+    // The low 32 bits: the literals already patched for system colors have their key in the high ones.
+    val novaColors = mutableMapOf<String, Int>()
+    host.methods.firstOrNull { it.name == "<clinit>" }?.implementation?.instructions?.toList()?.let { instructions ->
+        instructions.forEachIndexed { index, instruction ->
+            if (instruction.opcode !in WIDE_CONST_OPCODES) return@forEachIndexed
+            val value = (instruction as WideLiteralInstruction).wideLiteral
+            storedField(instructions, index)?.let { novaColors.putIfAbsent(it.name, value.toInt()) }
+        }
+    }
+
+    val helper = SystemColors.packedHelper(host)
+    val patches = mutableListOf<() -> Unit>()
+    classDefForEach { classDef ->
+        if (classDef.sourceFile != "AcornColors.kt") return@classDefForEach
+        classDef.methods.forEach { method ->
+            val instructions = method.implementation?.instructions?.toList() ?: return@forEach
+            instructions.forEachIndexed { index, instruction ->
+                if (instruction.opcode != Opcode.INVOKE_STATIC_RANGE) return@forEachIndexed
+                val reference = (instruction as ReferenceInstruction).reference as MethodReference
+                if (reference.parameterTypes.map { it.toString() } != COLOR_SCHEME_PARAMETERS) return@forEachIndexed
+
+                val register = (instruction as RegisterRangeInstruction).startRegister + 2 * SURFACE_BRIGHT_PARAMETER
+                val field = novaFieldIn(instructions, index, register) ?: return@forEachIndexed
+                if (field.definingClass != host.type) return@forEachIndexed
+                val argb = novaColors[field.name] ?: return@forEachIndexed
+                val key = SystemColors.surfaceBrightKey(argb) ?: return@forEachIndexed
+                val encoded = (key.toLong() shl 32) or (argb.toLong() and 0xFFFFFFFFL)
+
+                patches += {
+                    mutableClassDefBy(classDef).methods.first {
+                        it.name == method.name && it.returnType == method.returnType &&
+                            it.parameterTypes.map(CharSequence::toString) ==
+                            method.parameterTypes.map(CharSequence::toString)
+                    }.addInstructions(
+                        index,
+                        """
+                            const-wide v$register, ${encoded}L
+                            invoke-static/range { v$register .. v${register + 1} }, $helper
+                            move-result-wide v$register
+                        """,
+                    )
+                }
+            }
+        }
+    }
+
+    // The light and the dark scheme. The private scheme has its own violet, already mapped.
+    if (patches.size != 2) {
+        logger.warning("Found ${patches.size} color schemes with white or gray cards instead of 2, the cards are not recolored")
+        return
+    }
+    patches.forEach { it() }
+    logger.info { "Recolored the cards (surfaceBright) of ${patches.size} color schemes" }
+}
+
+/**
+ * The field whose value is in the wide register [register] at [index]: follows the `move-wide` back to
+ * the `sget-wide` that read it.
+ */
+private fun novaFieldIn(instructions: List<Instruction>, index: Int, register: Int): FieldReference? {
+    var wanted = register
+    for (i in index - 1 downTo 0) {
+        val instruction = instructions[i]
+        if (instruction !is OneRegisterInstruction || instruction.registerA != wanted) continue
+        when (instruction.opcode) {
+            Opcode.MOVE_WIDE, Opcode.MOVE_WIDE_FROM16, Opcode.MOVE_WIDE_16 ->
+                wanted = (instruction as TwoRegisterInstruction).registerB
+            Opcode.SGET_WIDE -> return (instruction as ReferenceInstruction).reference as FieldReference
+            else -> return null
+        }
+    }
+    return null
 }
 
 // endregion

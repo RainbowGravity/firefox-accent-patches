@@ -85,6 +85,24 @@ internal object SystemColors {
     private val BACKGROUND_TONES = mapOf(0xF7F6FB to 95, 0x1D1B1F to 10)
 
     /**
+     * `surfaceBright` of the Compose color schemes: the cards of the main menu, the tab tray and the homepage.
+     * The system settings of Android 16+ draw their cards with these tokens. By the color of the scheme.
+     */
+    private val SURFACE_BRIGHT_TOKENS = mapOf(
+        0xFFFFFF to 0x0073, // light theme, novaWhite -> system_surface_bright_light
+        0x312F33 to 0x009e, // dark theme, novaGray65 -> system_surface_bright_dark
+    )
+
+    /**
+     * The `fxDynamicColor` key of [argb] as `surfaceBright`, or null: its surface_bright token from
+     * [SURFACE_TOKENS_SDK], its own tone below.
+     */
+    fun surfaceBrightKey(argb: Int): Int? {
+        val token = SURFACE_BRIGHT_TOKENS[argb and 0xFFFFFF] ?: return null
+        return (dynamicKey(Palette.NEUTRAL, argb) and 0xFFFFFF) or (token shl 24)
+    }
+
+    /**
      * The first Android version where the surface tokens are used: 16 (API 36). The tokens exist since
      * Android 14 (API 34), but the system settings of Android 14 and 15 still draw their background with
      * `system_neutral1_50` / `_900` ([BACKGROUND_TONES]). Android 16 moved them to
@@ -308,8 +326,24 @@ internal object SystemColors {
             """,
         )
 
+        // The same as a packed Compose Color: the ARGB in the high 32 bits (an sRGB Color).
+        host.addSmaliMethod(
+            "public static fxDynamicPackedColor(J)J",
+            """
+                .registers 5
+                invoke-static/range { p0 .. p1 }, $type->fxDynamicColor(J)J
+                move-result-wide v0
+                const/16 v2, 0x20
+                shl-long v0, v0, v2
+                return-wide v0
+            """,
+        )
+
         return "$type->fxDynamicColor(J)J"
     }
+
+    /** The smali reference of `fxDynamicPackedColor(J)J`, which [addHelpers] adds to [host]. */
+    fun packedHelper(host: MutableClass) = "${host.type}->fxDynamicPackedColor(J)J"
 
     /**
      * Adds `fxDynamicColor_<key>(I)I` to [host], which calls `fxDynamicColor(II)I` with a fixed key.
