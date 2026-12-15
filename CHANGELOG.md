@@ -1,3 +1,9 @@
+## [1.1.1-dev.2](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.1.1-dev.1...v1.1.1-dev.2) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* Do not offer a restart for a light or dark theme switch ([0a8fe59](https://github.com/RainbowGravity/firefox-accent-patches/commit/0a8fe5988e2671f3d2a94f3de352cad68c46253d))
+
 ## [1.1.1-dev.1](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.1.0...v1.1.1-dev.1) (2026-12-15)
 
 ### 🔧 Improvements
