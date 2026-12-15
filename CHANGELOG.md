@@ -1,3 +1,9 @@
+## [1.1.0-dev.7](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.1.0-dev.6...v1.1.0-dev.7) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* Color the search engine button like the toolbar ([a547fd2](https://github.com/RainbowGravity/firefox-accent-patches/commit/a547fd217224298b101a59090c34ed66dc69d8a1))
+
 ## [1.1.0-dev.6](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.1.0-dev.5...v1.1.0-dev.6) (2026-12-15)
 
 ### 🐛 Bug Fixes
