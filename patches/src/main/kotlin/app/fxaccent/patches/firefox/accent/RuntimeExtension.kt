@@ -63,6 +63,9 @@ internal object RuntimeExtension {
 
         .field private final activity:Landroid/app/Activity;
 
+        # The changed colors of the first check: shown only if a second check finds them again.
+        .field private pending:I
+
         .method public constructor <init>(Landroid/app/Activity;)V
             .registers 2
             invoke-direct { p0 }, Ljava/lang/Object;-><init>()V
@@ -99,6 +102,19 @@ internal object RuntimeExtension {
             :changed
             sget v2, Lapp/fxaccent/FxColors;->shown:I
             if-eq v1, v2, :done
+            # While the system swaps its color overlays, the colors can briefly be neither the old nor
+            # the new ones: check again a moment later, and show the popup only for colors that stay.
+            iget v2, p0, Lapp/fxaccent/FxPrompt;->pending:I
+            if-eq v1, v2, :settled
+            iput v1, p0, Lapp/fxaccent/FxPrompt;->pending:I
+            invoke-virtual { v0 }, Landroid/app/Activity;->getWindow()Landroid/view/Window;
+            move-result-object v2
+            invoke-virtual { v2 }, Landroid/view/Window;->getDecorView()Landroid/view/View;
+            move-result-object v2
+            const-wide/16 v3, 0x5dc
+            invoke-virtual { v2, p0, v3, v4 }, Landroid/view/View;->postDelayed(Ljava/lang/Runnable;J)Z
+            goto :done
+            :settled
             sput v1, Lapp/fxaccent/FxColors;->shown:I
 
             # Above the toolbar of a page, like "Tab closed"; else at the bottom of the window.
@@ -358,6 +374,18 @@ internal object RuntimeExtension {
             invoke-virtual { p0 }, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
             move-result-object v0
             const/16 v1, 0x11
+            # Android 16+ makes the tonal palettes (system_accent1_*...) and the fixed colors of the light
+            # and dark themes differ: there only the explicit light and dark Material colors count
+            # (system_primary_container_light .. system_palette_key_color_neutral_variant_dark).
+            sget v2, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+            const/16 v3, 0x24
+            if-lt v2, v3, :palettes
+            const v2, 0x0106005e
+            const v3, 0x010600b4
+            invoke-static { v0, v1, v2, v3 }, Lapp/fxaccent/FxColors;->hash(Landroid/content/res/Resources;III)I
+            move-result v1
+            goto :hashed
+            :palettes
             # system_neutral1_0 .. system_neutral1_1000
             const v2, 0x0106001d
             const v3, 0x0106002a
