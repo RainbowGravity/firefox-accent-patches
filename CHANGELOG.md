@@ -1,3 +1,9 @@
+## [1.2.0-dev.3](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.2.0-dev.2...v1.2.0-dev.3) (2026-12-15)
+
+### ✨ New Features
+
+* Take the preset colors of the picker from the system ([01c48fe](https://github.com/RainbowGravity/firefox-accent-patches/commit/01c48fe6bde937c016523fa492348d5384a7cab5))
+
 ## [1.2.0-dev.2](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.2.0-dev.1...v1.2.0-dev.2) (2026-12-15)
 
 ### ✨ New Features
