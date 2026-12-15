@@ -400,8 +400,10 @@ public final class PaletteActivity extends Activity {
             for (int i = 0; i < PRESET_SEEDS.length; i++) {
                 int presetSeed = PRESET_SEEDS[i];
                 String presetStyle = PRESET_STYLES[i];
-                boolean split = Palette.MONOCHROMATIC.equals(presetStyle) || Palette.FRUIT_SALAD.equals(presetStyle);
-                Swatch colors = split ? Swatch.split(presetSeed, presetStyle, sdk) : Swatch.solid(presetSeed, presetStyle, sdk);
+                // The picked one shows the palette Apply gives, in the strength picked for it.
+                String shown = seed == presetSeed ? effectiveStyle() : presetStyle;
+                boolean split = Palette.MONOCHROMATIC.equals(shown) || Palette.FRUIT_SALAD.equals(shown);
+                Swatch colors = split ? Swatch.split(presetSeed, shown, sdk) : Swatch.solid(presetSeed, shown, sdk);
                 SwatchView view = swatch(colors, seed == presetSeed);
                 view.setContentDescription(String.format("#%06X", presetSeed));
                 view.setOnClickListener(clicked -> pickSeed(presetSeed, presetStyle));
