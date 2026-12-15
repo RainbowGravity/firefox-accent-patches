@@ -405,17 +405,25 @@ public final class PaletteActivity extends Activity {
         int range = Math.max(0, swatches.getWidth() - width);
         int x = swatchScroll.getScrollX();
         float progress = range == 0 ? 0 : Math.min(1f, x / (float) range);
-        int probe = x + Math.round(progress * width);
+        // A little in from the edge, so a section is named once its first colors are in sight.
+        int probe = x + Math.round(progress * width) + Math.round(dp(48) * (1 - progress));
         int section = 0;
         for (int i = 1; i < sectionStarts.size(); i++) {
             View start = sectionStarts.get(i);
             if (start != null && start.getLeft() <= probe) section = i;
         }
         String name = sectionNames.get(section);
-        if (name.contentEquals(sectionName.getText())) return;
+        CharSequence shown = sectionName.getText();
+        if (name.contentEquals(shown)) return;
+        sectionName.animate().cancel();
         sectionName.setText(name);
-        sectionName.setAlpha(0f);
-        sectionName.animate().alpha(1f).setDuration(150).start();
+        // The first name shows at once; the next ones fade in.
+        if (shown.length() == 0) {
+            sectionName.setAlpha(1f);
+        } else {
+            sectionName.setAlpha(0f);
+            sectionName.animate().alpha(1f).setDuration(150).start();
+        }
     }
 
     private void fillSwatches() {
