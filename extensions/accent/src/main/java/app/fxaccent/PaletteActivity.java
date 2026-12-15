@@ -70,7 +70,7 @@ public final class PaletteActivity extends Activity {
     private TextView close;
     private PreviewView preview;
     private LinearLayout panel;
-    private TextView sectionName;
+    private FrameLayout sectionBar;
     private LinearLayout swatches;
     private TextView strengthTitle;
     private LinearLayout strengths;
@@ -79,9 +79,9 @@ public final class PaletteActivity extends Activity {
     private ToggleView follow;
     private HorizontalScrollView swatchScroll;
     private boolean scrolledToPick;
-    // The first view of each section of the row, and its name.
-    private final List<View> sectionStarts = new ArrayList<>();
+    // The name of each section of the row, and the line before it (none before the first).
     private final List<String> sectionNames = new ArrayList<>();
+    private final List<View> sectionDividers = new ArrayList<>();
 
     // region Firefox's theme
 
@@ -283,19 +283,18 @@ public final class PaletteActivity extends Activity {
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(0, dp(20), 0, dp(20));
         // The name of the section in sight: the colors of the wallpaper, of the devices, or the others.
-        sectionName = label(14, false);
-        sectionName.setGravity(Gravity.CENTER);
-        sectionName.setSingleLine(true);
-        sectionName.setEllipsize(TextUtils.TruncateAt.END);
-        sectionName.setPadding(dp(24), 0, dp(24), dp(12));
-        panel.addView(sectionName);
+        // The names of the sections, over the row: each rides in with the line before its section.
+        sectionBar = new FrameLayout(this);
+        sectionBar.setPadding(0, 0, 0, dp(12));
+        panel.addView(sectionBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         HorizontalScrollView scroll = new HorizontalScrollView(this);
         swatchScroll = scroll;
-        scroll.setOnScrollChangeListener((view, x, y, oldX, oldY) -> showSection());
+        scroll.setOnScrollChangeListener((view, x, y, oldX, oldY) -> placeSectionNames());
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.setClipToPadding(false);
         scroll.setPadding(dp(16), 0, dp(16), 0);
         swatches = new LinearLayout(this);
+        swatches.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) -> placeSectionNames());
         scroll.addView(swatches);
         panel.addView(scroll);
         strengthTitle = label(16, true);
@@ -359,7 +358,6 @@ public final class PaletteActivity extends Activity {
 
         preview.setColors(colors);
         panel.setBackground(shape(colors.surfaceBright, dp(28)));
-        sectionName.setTextColor(withAlpha(colors.onSurfaceVariant, 0.7f));
         strengthTitle.setTextColor(colors.onSurface);
 
         fillSwatches();
@@ -389,40 +387,34 @@ public final class PaletteActivity extends Activity {
                 break;
             }
         }
-        swatchScroll.post(this::showSection);
+        swatchScroll.post(this::placeSectionNames);
     }
 
     /**
-     * Names the section in sight. The point looked at goes from the left edge of the row, scrolled to the
-     * start, to its right edge, scrolled to the end, so the last section gets named even when short.
+     * Places the names of the sections, like the headers of a list that stick: the name of the section in
+     * sight stays in the middle, the name of the next one comes in with the line before its section, and
+     * pushes the one before out when it gets to it.
      */
-    private void showSection() {
-        if (sectionStarts.isEmpty()) {
-            sectionName.setText("");
-            return;
-        }
-        int width = swatchScroll.getWidth() - swatchScroll.getPaddingLeft() - swatchScroll.getPaddingRight();
-        int range = Math.max(0, swatches.getWidth() - width);
-        int x = swatchScroll.getScrollX();
-        float progress = range == 0 ? 0 : Math.min(1f, x / (float) range);
-        // A little in from the edge, so a section is named once its first colors are in sight.
-        int probe = x + Math.round(progress * width) + Math.round(dp(48) * (1 - progress));
-        int section = 0;
-        for (int i = 1; i < sectionStarts.size(); i++) {
-            View start = sectionStarts.get(i);
-            if (start != null && start.getLeft() <= probe) section = i;
-        }
-        String name = sectionNames.get(section);
-        CharSequence shown = sectionName.getText();
-        if (name.contentEquals(shown)) return;
-        sectionName.animate().cancel();
-        sectionName.setText(name);
-        // The first name shows at once; the next ones fade in.
-        if (shown.length() == 0) {
-            sectionName.setAlpha(1f);
-        } else {
-            sectionName.setAlpha(0f);
-            sectionName.animate().alpha(1f).setDuration(150).start();
+    private void placeSectionNames() {
+        int count = sectionBar.getChildCount();
+        if (count == 0 || swatchScroll.getWidth() == 0) return;
+        // From the row to the bar: both lie in the panel.
+        int offset = swatchScroll.getLeft() + swatchScroll.getPaddingLeft() - swatchScroll.getScrollX() - sectionBar.getLeft();
+        int gap = dp(6);
+        for (int i = 0; i < count; i++) {
+            View name = sectionBar.getChildAt(i);
+            int width = name.getMeasuredWidth();
+            View before = sectionDividers.get(i);
+            View after = i + 1 < count ? sectionDividers.get(i + 1) : null;
+            float start = before == null ? Float.NEGATIVE_INFINITY : offset + before.getRight() + gap;
+            float end = after == null ? Float.POSITIVE_INFINITY : offset + after.getLeft() - gap;
+            float x = (sectionBar.getWidth() - width) / 2f;
+            x = Math.min(Math.max(x, start), end - width);
+            name.setTranslationX(x);
+            // Fades out as it leaves the panel, and in as it comes.
+            float inside = Math.min(x + width, sectionBar.getWidth()) - Math.max(x, 0);
+            name.setAlpha(width == 0 ? 1f : Math.max(0f, Math.min(1f, inside / width)));
+            name.setVisibility(View.VISIBLE);
         }
     }
 
@@ -431,8 +423,8 @@ public final class PaletteActivity extends Activity {
         String strength = isStrength(effectiveStyle()) ? effectiveStyle() : Palette.TONAL_SPOT;
         // Following the system, its color is the one shown picked.
         int picked = effectiveSeed();
-        sectionStarts.clear();
         sectionNames.clear();
+        sectionDividers.clear();
         // One row, like the picker of the system: the colors of the wallpaper, of the devices, then the others.
         if (!wallpaperSeeds.isEmpty()) {
             section(text("fxaccent_palette_wallpaper", "Wallpaper colors"));
@@ -449,13 +441,36 @@ public final class PaletteActivity extends Activity {
         }
         section(text("fxaccent_palette_other", "Other colors"));
         presetSwatches(presets.other, picked);
+        nameSections();
+    }
+
+    /** Puts the names of the sections in the bar, in the colors of the palette; placed once laid out. */
+    private void nameSections() {
+        boolean same = sectionBar.getChildCount() == sectionNames.size();
+        for (int i = 0; same && i < sectionNames.size(); i++) {
+            same = sectionNames.get(i).contentEquals(((TextView) sectionBar.getChildAt(i)).getText());
+        }
+        if (!same) {
+            sectionBar.removeAllViews();
+            for (String sectionName : sectionNames) {
+                TextView name = label(14, false);
+                name.setSingleLine(true);
+                name.setText(sectionName);
+                name.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+                name.setVisibility(View.INVISIBLE);
+                sectionBar.addView(name, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.TOP));
+            }
+        }
+        for (int i = 0; i < sectionBar.getChildCount(); i++) {
+            ((TextView) sectionBar.getChildAt(i)).setTextColor(withAlpha(colors.onSurfaceVariant, 0.7f));
+        }
     }
 
     /** Starts a section of the row: a line after the one before, and its name for the header. */
     private void section(String name) {
-        if (swatches.getChildCount() > 0) divider();
+        sectionDividers.add(swatches.getChildCount() > 0 ? divider() : null);
         sectionNames.add(name);
-        sectionStarts.add(null);
     }
 
     private void presetSwatches(List<Presets.Preset> list, int picked) {
@@ -474,13 +489,14 @@ public final class PaletteActivity extends Activity {
     }
 
     /** The line between two sections. */
-    private void divider() {
+    private View divider() {
         View line = new View(this);
         line.setBackground(shape(colors.outlineVariant, dp(1)));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(2), dp(24));
         params.gravity = Gravity.CENTER_VERTICAL;
         params.setMargins(dp(8), 0, dp(8), 0);
         swatches.addView(line, params);
+        return line;
     }
 
     private SwatchView swatch(Swatch swatch, boolean selected) {
@@ -490,8 +506,6 @@ public final class PaletteActivity extends Activity {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(44), dp(44));
         params.setMargins(dp(4), 0, dp(4), 0);
         swatches.addView(view, params);
-        int last = sectionStarts.size() - 1;
-        if (last >= 0 && sectionStarts.get(last) == null) sectionStarts.set(last, view);
         return view;
     }
 
