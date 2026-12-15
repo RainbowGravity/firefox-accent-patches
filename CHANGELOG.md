@@ -1,3 +1,13 @@
+## [1.1.1](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.1.0...v1.1.1) (2026-12-15)
+
+### 🔧 Improvements
+
+* Offer a restart when the system colors change ([6455583](https://github.com/RainbowGravity/firefox-accent-patches/commit/645558353ac0192fa860dec75264a05b6fa821a8))
+
+### 🐛 Bug Fixes
+
+* Do not offer a restart for a light or dark theme switch ([0a8fe59](https://github.com/RainbowGravity/firefox-accent-patches/commit/0a8fe5988e2671f3d2a94f3de352cad68c46253d))
+
 ## [1.1.1-dev.2](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.1.1-dev.1...v1.1.1-dev.2) (2026-12-15)
 
 ### 🐛 Bug Fixes
