@@ -5,14 +5,15 @@
 - **Material You**: on Android 12+ the accent, backgrounds, surfaces, the homepage and the page loading
   background follow the system palette (wallpaper colors or the colors picked in the system settings),
   like the system settings do: backgrounds take the same tones as the system settings (the Material
-  surface colors on Android 16+), cards take the system card color, the search engine button the color of the toolbar, and the
-  menu notification dot takes the accent. No re-patching after a wallpaper change: tap
+  surface colors on Android 16+), cards take the system card color, the search engine button the color
+  of the toolbar, and the menu notification dot takes the accent. No re-patching after a wallpaper change: tap
   **Settings → Customize → Apply system colors** and Firefox restarts with the new colors.
   The **System colors** switch next to it turns this off (applied by the same button).
   The settings are translated into every language Firefox has.
 - **Any color**: on older Android versions, or with system colors turned off, the original Firefox
-  colors by default, or a color of your choice (presets or any `#RRGGBB`). The lightness of every tone of the Firefox palette is kept, so contrast
-  in the light, dark and private themes stays as Firefox designed it.
+  colors by default, or a color of your choice (presets or any `#RRGGBB`). The lightness of every tone
+  of the Firefox palette is kept, so contrast in the light, dark and private themes stays as Firefox
+  designed it.
 
 Restarting closes private tabs, as quitting Firefox does. The colors of Firefox's interface are read once,
 when it starts, so they cannot change while it runs.
