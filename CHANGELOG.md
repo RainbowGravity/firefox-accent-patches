@@ -1,3 +1,14 @@
+## [1.2.0-dev.1](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.1.1...v1.2.0-dev.1) (2026-12-15)
+
+### ✨ New Features
+
+* Pick the palette and the color strength in Settings ([c92653e](https://github.com/RainbowGravity/firefox-accent-patches/commit/c92653ef6fff564479fa592448a9034491e74c13))
+
+### 🐛 Bug Fixes
+
+* Make the palette like the one of Android 12-15 there ([9249456](https://github.com/RainbowGravity/firefox-accent-patches/commit/924945607f773442e7227fab37d893442eb1f81c))
+* Show the picked preset in the picked color strength ([ceb267b](https://github.com/RainbowGravity/firefox-accent-patches/commit/ceb267b49d1986a9834d5cc734bafcd8ed307930))
+
 ## [1.1.1](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.1.0...v1.1.1) (2026-12-15)
 
 ### 🔧 Improvements
