@@ -1,3 +1,18 @@
+## [1.1.0](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.0.1...v1.1.0) (2026-12-15)
+
+### ✨ New Features
+
+* System colors switch, restart button and light theme fixes ([fa8bf2e](https://github.com/RainbowGravity/firefox-accent-patches/commit/fa8bf2e623b5567a3a9bbcb6cdab5dc3bc858e67))
+
+### 🐛 Bug Fixes
+
+* Color the search engine button like the toolbar ([a547fd2](https://github.com/RainbowGravity/firefox-accent-patches/commit/a547fd217224298b101a59090c34ed66dc69d8a1))
+* Follow the system colors again, restart only from the Apply button ([bb5063d](https://github.com/RainbowGravity/firefox-accent-patches/commit/bb5063dbe75cbe06adb844e0fdd8499002ff3ea7))
+* Match the system backgrounds and the accent of the menu dot ([c4b91cb](https://github.com/RainbowGravity/firefox-accent-patches/commit/c4b91cbeea7927a10f240162d49bbf0166cb9bbd))
+* One shade for private browsing, original colors without system colors ([e72ad53](https://github.com/RainbowGravity/firefox-accent-patches/commit/e72ad53c52da33345fbe6562b29085cf0013576a))
+* Take the backgrounds from the neutral system palette ([6d5e137](https://github.com/RainbowGravity/firefox-accent-patches/commit/6d5e1379560f9c3d3bb231b80b0e483bc4ba577e))
+* Tint the cards and the onboarding background like the system ([97da63a](https://github.com/RainbowGravity/firefox-accent-patches/commit/97da63a7e3d7ed8a7031cd048cfe2a86b6a89bc4))
+
 ## [1.1.0-dev.7](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.1.0-dev.6...v1.1.0-dev.7) (2026-12-15)
 
 ### 🐛 Bug Fixes
