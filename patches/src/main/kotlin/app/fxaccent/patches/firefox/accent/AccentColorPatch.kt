@@ -153,6 +153,7 @@ val accentColorPatch = patch(
             if (tint) {
                 recolorPageLoadingCover(host)
                 recolorSurfaceBright(host)
+                recolorSearchSelector(host)
             }
         }
     }
@@ -558,6 +559,120 @@ private fun novaFieldIn(instructions: List<Instruction>, index: Int, register: I
         }
     }
     return null
+}
+
+// endregion
+
+// region Search engine button (surfaceContainer)
+
+/** Index (from 0) of `surfaceContainerLowest` in the constructor of the Material 3 `ColorScheme`. */
+private const val SURFACE_CONTAINER_LOWEST_FIELD = 35
+
+/** Index (from 0) of `surfaceContainer` in the constructor of the Material 3 `ColorScheme`. */
+private const val SURFACE_CONTAINER_FIELD = 31
+
+/** The constructor of `ColorScheme` after R8: 48 colors. */
+private val COLOR_SCHEME_FIELDS = List(48) { "J" }
+
+/**
+ * The round button of the search engine in the address bar uses `surfaceContainerLowest`: white in the
+ * light theme and nearly black in the dark one, the only surface that ignores the system colors. It reads
+ * `surfaceContainer` instead, the color of the toolbar around the address field (already recolored): lighter
+ * than the field in the light theme, darker in the dark one. Only while system colors are on, so the switch
+ * still gives the original button.
+ */
+private fun recolorSearchSelector(host: MutableClass) {
+    // The type of ColorScheme: the return type of the scheme builders that AcornColors.kt calls.
+    var schemeType: String? = null
+    classDefForEach { classDef ->
+        if (schemeType != null || classDef.sourceFile != "AcornColors.kt") return@classDefForEach
+        classDef.methods.forEach { method ->
+            method.implementation?.instructions?.forEach { instruction ->
+                if (instruction.opcode != Opcode.INVOKE_STATIC_RANGE) return@forEach
+                val reference = (instruction as ReferenceInstruction).reference as MethodReference
+                if (reference.parameterTypes.map { it.toString() } == COLOR_SCHEME_PARAMETERS) {
+                    schemeType = reference.returnType
+                }
+            }
+        }
+    }
+    val scheme = schemeType?.let { classDefByOrNull(it) } ?: run {
+        logger.warning("ColorScheme not found, the search engine button is not recolored")
+        return
+    }
+
+    // The fields in the order of the constructor arguments, which is the order of the properties.
+    val fields = scheme.methods.firstOrNull {
+        it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == COLOR_SCHEME_FIELDS
+    }?.implementation?.instructions
+        ?.filter { it.opcode == Opcode.IPUT_WIDE }
+        ?.map { ((it as ReferenceInstruction).reference as FieldReference).name }
+    if (fields == null || fields.size != COLOR_SCHEME_FIELDS.size) {
+        logger.warning("The fields of ColorScheme were not found, the search engine button is not recolored")
+        return
+    }
+    val lowest = fields[SURFACE_CONTAINER_LOWEST_FIELD]
+    val surfaceContainer = fields[SURFACE_CONTAINER_FIELD]
+
+    val found = mutableListOf<Pair<ClassDef, Map<Method, List<IndexedValue<Instruction>>>>>()
+    classDefForEach { classDef ->
+        if (classDef.sourceFile != "SearchSelector.kt") return@classDefForEach
+        val reads = classDef.methods.associateWith { method ->
+            method.implementation?.instructions?.withIndex()?.filter { (_, instruction) ->
+                instruction.opcode == Opcode.IGET_WIDE &&
+                    ((instruction as ReferenceInstruction).reference as FieldReference).let {
+                        it.definingClass == scheme.type && it.name == lowest
+                    }
+            }.orEmpty()
+        }.filterValues { it.isNotEmpty() }
+        if (reads.isNotEmpty()) found += classDef to reads
+    }
+
+    // Returns surfaceContainer of the scheme with system colors (Android 12+ and the setting on), else the original.
+    host.addSmaliMethod(
+        "public static fxSearchSelectorColor(${scheme.type})J",
+        """
+            .registers 3
+            sget v0, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+            const/16 v1, 0x1f
+            if-lt v0, v1, :original
+            invoke-static { }, ${RuntimeExtension.ENABLED}
+            move-result v0
+            if-eqz v0, :original
+            iget-wide v0, p0, ${scheme.type}->$surfaceContainer:J
+            return-wide v0
+            :original
+            iget-wide v0, p0, ${scheme.type}->$lowest:J
+            return-wide v0
+        """,
+    )
+    val helper = "${host.type}->fxSearchSelectorColor(${scheme.type})J"
+
+    var count = 0
+    found.forEach { (classDef, reads) ->
+        val mutableClass = mutableClassDefBy(classDef)
+        reads.forEach { (method, indexed) ->
+            val mutableMethod = mutableClass.methods.first {
+                it.name == method.name && it.returnType == method.returnType &&
+                    it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
+            }
+            // From the last one: inserting shifts the indices after it.
+            indexed.sortedByDescending { it.index }.forEach { (index, instruction) ->
+                val registers = instruction as TwoRegisterInstruction
+                mutableMethod.replaceInstruction(
+                    index,
+                    "invoke-static/range { v${registers.registerB} .. v${registers.registerB} }, $helper",
+                )
+                mutableMethod.addInstructions(index + 1, "move-result-wide v${registers.registerA}")
+                count++
+            }
+        }
+    }
+    if (count == 0) {
+        logger.warning("The search engine button was not found, it is not recolored")
+        return
+    }
+    logger.info { "Recolored the search engine button (surfaceContainer), $count place(s)" }
 }
 
 // endregion
