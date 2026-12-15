@@ -1,3 +1,9 @@
+## [1.1.0-dev.4](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.1.0-dev.3...v1.1.0-dev.4) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* Match the system backgrounds and the accent of the menu dot ([c4b91cb](https://github.com/RainbowGravity/firefox-accent-patches/commit/c4b91cbeea7927a10f240162d49bbf0166cb9bbd))
+
 ## [1.1.0-dev.3](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.1.0-dev.2...v1.1.0-dev.3) (2026-12-15)
 
 ### 🐛 Bug Fixes
