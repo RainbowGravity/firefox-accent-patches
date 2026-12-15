@@ -6,7 +6,8 @@ package app.fxaccent.patches.firefox.accent
  *
  * Each entry is: the screen title (also the settings entry), the summary of the settings entry,
  * the device colors tab, the other colors tab, the subheaders of these two tabs, the title of the
- * color strength options, the 4 options from the least to the most colorful, the apply button.
+ * color strength options, the 4 options from the least to the most colorful, the apply button,
+ * the switch that makes Firefox follow the system palette instead of a picked one.
  * Where Android's ThemePicker has a text (the title, the other colors tab, the 4 options, the
  * apply button), it is Android's own translation, so the screen reads like the system one.
  * Keys are the qualifiers of the `values-*` directories of Firefox.
@@ -20,6 +21,7 @@ internal object PaletteStrings {
         "Choose any color for Firefox",
         "Color strength", "Neutral", "Soft", "Bright", "Bold",
         "Apply",
+        "Follow system",
     )
     private val EN_GB = listOf(
         "Colours", "Palette and colour strength",
@@ -28,6 +30,7 @@ internal object PaletteStrings {
         "Choose any colour for Firefox",
         "Colour strength", "Neutral", "Soft", "Bright", "Bold",
         "Apply",
+        "Follow system",
     )
     private val RU = listOf(
         "Цвета", "Палитра и сила цвета",
@@ -36,6 +39,7 @@ internal object PaletteStrings {
         "Выберите любой цвет для Firefox",
         "Сила цвета", "Нейтральная", "Мягкая", "Яркая", "Насыщенная",
         "Применить",
+        "Следовать системе",
     )
     private val ES_ES = listOf(
         "Colores", "Paleta e intensidad del color",
@@ -44,6 +48,7 @@ internal object PaletteStrings {
         "Elige cualquier color para Firefox",
         "Intensidad del color", "Neutro", "Suave", "Brillante", "Intenso",
         "Aplicar",
+        "Seguir el sistema",
     )
     private val ES = listOf(
         "Colores", "Paleta e intensidad del color",
@@ -52,6 +57,7 @@ internal object PaletteStrings {
         "Elige cualquier color para Firefox",
         "Intensidad del color", "Neutral", "Tenue", "Brillante", "Intenso",
         "Aplicar",
+        "Seguir el sistema",
     )
     private val FR = listOf(
         "Couleurs", "Palette et intensité des couleurs",
@@ -60,6 +66,7 @@ internal object PaletteStrings {
         "Choisissez une couleur pour Firefox",
         "Intensité des couleurs", "Neutre", "Doux", "Lumineux", "Intense",
         "Appliquer",
+        "Suivre le système",
     )
     private val FA = listOf(
         "رنگ", "پالت و شدت رنگ",
@@ -68,6 +75,7 @@ internal object PaletteStrings {
         "رنگ دلخواهتان را برای Firefox انتخاب کنید",
         "شدت رنگ", "خنثی", "ملایم", "روشن", "پررنگ",
         "اعمال کردن",
+        "پیروی از سامانه",
     )
     private val UR = listOf(
         "رنگ", "پیلیٹ اور رنگ کی شدت",
@@ -76,6 +84,7 @@ internal object PaletteStrings {
         "Firefox کے لیے کوئی بھی رنگ منتخب کریں",
         "رنگ کی شدت", "نیوٹرل", "سافٹ", "روشن", "گہرا",
         "لاگو کریں",
+        "سسٹم کی پیروی کریں",
     )
     private val PA_PK = listOf(
         "رنگ", "پیلیٹ تے رنگ دی شدت",
@@ -84,6 +93,7 @@ internal object PaletteStrings {
         "Firefox لئی کوئی وی رنگ چنو",
         "رنگ دی شدت", "نیوٹرل", "نرم", "چمکدار", "گوڑھا",
         "لاگو کرو",
+        "سسٹم دی پیروی کرو",
     )
     private val HI = listOf(
         "रंग", "पैलेट और रंग की तीव्रता",
@@ -92,6 +102,7 @@ internal object PaletteStrings {
         "Firefox के लिए कोई भी रंग चुनें",
         "रंग की तीव्रता", "न्यूट्रल", "सॉफ़्ट", "ब्राइट", "बोल्ड",
         "लागू करें",
+        "सिस्टम के अनुसार",
     )
     private val UZ = listOf(
         "Ranglar", "Palitra va rang toʻyinganligi",
@@ -100,6 +111,7 @@ internal object PaletteStrings {
         "Firefox uchun istalgan rangni tanlang",
         "Rang toʻyinganligi", "Neytral", "Yumshoq", "Yorqin", "Toʻq",
         "Tatbiq qilish",
+        "Tizim boʻyicha",
     )
 
     val BY_QUALIFIER: Map<String, List<String>> = mapOf(
@@ -114,6 +126,7 @@ internal object PaletteStrings {
             "Виберіть будь-який колір для Firefox",
             "Інтенсивність кольору", "Нейтральний", "М’який", "Яскравий", "Насичена",
             "Застосувати",
+            "Як у системі",
         ),
         "be" to listOf(
             "Колеры", "Палітра й інтэнсіўнасць колеру",
@@ -122,6 +135,7 @@ internal object PaletteStrings {
             "Выберыце любы колер для Firefox",
             "Інтэнсіўнасць колеру", "Нейтральная", "Мяккая", "Яркая", "Кантрасная",
             "Прымяніць",
+            "Як у сістэме",
         ),
         "de" to listOf(
             "Farben", "Palette und Farbintensität",
@@ -130,6 +144,7 @@ internal object PaletteStrings {
             "Beliebige Farbe für Firefox auswählen",
             "Farbintensität", "Neutral", "Weich", "Hell", "Kräftig",
             "Anwenden",
+            "System folgen",
         ),
         "fr" to FR,
         "es" to ES_ES,
@@ -144,6 +159,7 @@ internal object PaletteStrings {
             "Scegli un colore qualsiasi per Firefox",
             "Intensità del colore", "Neutro", "Tenue", "Vivace", "Deciso",
             "Applica",
+            "Segui il sistema",
         ),
         "pt-rBR" to listOf(
             "Cores", "Paleta e intensidade da cor",
@@ -152,6 +168,7 @@ internal object PaletteStrings {
             "Escolha qualquer cor para o Firefox",
             "Intensidade da cor", "Neutro", "Suave", "Animado", "Vívido",
             "Aplicar",
+            "Seguir o sistema",
         ),
         "pt-rPT" to listOf(
             "Cores", "Paleta e intensidade da cor",
@@ -160,6 +177,7 @@ internal object PaletteStrings {
             "Escolha qualquer cor para o Firefox",
             "Intensidade da cor", "Neutro", "Suave", "Claro", "Vívido",
             "Aplicar",
+            "Seguir o sistema",
         ),
         "pl" to listOf(
             "Kolory", "Paleta i intensywność kolorów",
@@ -168,6 +186,7 @@ internal object PaletteStrings {
             "Wybierz dowolny kolor dla Firefoksa",
             "Intensywność kolorów", "Neutralny", "Łagodny", "Jasny", "Wyrazisty",
             "Zastosuj",
+            "Zgodnie z systemem",
         ),
         "cs" to listOf(
             "Barvy", "Paleta a intenzita barev",
@@ -176,6 +195,7 @@ internal object PaletteStrings {
             "Vyberte libovolnou barvu pro Firefox",
             "Intenzita barev", "Neutrální", "Jemné", "Projasněné", "Výrazné",
             "Použít",
+            "Podle systému",
         ),
         "sk" to listOf(
             "Farby", "Paleta a intenzita farieb",
@@ -184,6 +204,7 @@ internal object PaletteStrings {
             "Vyberte ľubovoľnú farbu pre Firefox",
             "Intenzita farieb", "Neutrálne", "Jemné", "Jasné", "Výrazné",
             "Použiť",
+            "Podľa systému",
         ),
         "nl" to listOf(
             "Kleuren", "Palet en kleurintensiteit",
@@ -192,6 +213,7 @@ internal object PaletteStrings {
             "Kies een kleur voor Firefox",
             "Kleurintensiteit", "Neutraal", "Zacht", "Helder", "Gedurfd",
             "Toepassen",
+            "Systeem volgen",
         ),
         "fy-rNL" to listOf(
             "Kleuren", "Palet en kleurintensiteit",
@@ -200,6 +222,7 @@ internal object PaletteStrings {
             "Kies in kleur foar Firefox",
             "Kleurintensiteit", "Neutraal", "Sêft", "Helder", "Krêftich",
             "Tapasse",
+            "Systeem folgje",
         ),
         "sv-rSE" to listOf(
             "Färger", "Palett och färgstyrka",
@@ -208,6 +231,7 @@ internal object PaletteStrings {
             "Välj valfri färg för Firefox",
             "Färgstyrka", "Neutral", "Mjuk", "Ljus", "Djärv",
             "Tillämpa",
+            "Följ systemet",
         ),
         "nb-rNO" to listOf(
             "Farger", "Palett og fargestyrke",
@@ -216,6 +240,7 @@ internal object PaletteStrings {
             "Velg en farge for Firefox",
             "Fargestyrke", "Nøytral", "Myk", "Lys", "Sterk",
             "Bruk",
+            "Følg systemet",
         ),
         "nn-rNO" to listOf(
             "Fargar", "Palett og fargestyrke",
@@ -224,6 +249,7 @@ internal object PaletteStrings {
             "Vel ein farge for Firefox",
             "Fargestyrke", "Nøytral", "Mjuk", "Lys", "Sterk",
             "Bruk",
+            "Følg systemet",
         ),
         "da" to listOf(
             "Farver", "Palet og farvestyrke",
@@ -232,6 +258,7 @@ internal object PaletteStrings {
             "Vælg en farve til Firefox",
             "Farvestyrke", "Neutral", "Blød", "Lys", "Kraftig",
             "Anvend",
+            "Følg systemet",
         ),
         "fi" to listOf(
             "Värit", "Paletti ja värien voimakkuus",
@@ -240,6 +267,7 @@ internal object PaletteStrings {
             "Valitse mikä tahansa väri Firefoxille",
             "Värien voimakkuus", "Neutraali", "Pehmeä", "Kirkas", "Voimakas",
             "Käytä",
+            "Seuraa järjestelmää",
         ),
         "is" to listOf(
             "Litir", "Litaspjald og litastyrkur",
@@ -248,6 +276,7 @@ internal object PaletteStrings {
             "Veldu hvaða lit sem er fyrir Firefox",
             "Litastyrkur", "Hlutlaust", "Mjúkt", "Bjart", "Feitletur",
             "Nota",
+            "Fylgja kerfinu",
         ),
         "et" to listOf(
             "Värvid", "Palett ja värvitugevus",
@@ -256,6 +285,7 @@ internal object PaletteStrings {
             "Valige Firefoxile mis tahes värv",
             "Värvitugevus", "Neutraalne", "Pehme", "Hele", "Tugev",
             "Rakenda",
+            "Järgi süsteemi",
         ),
         "lt" to listOf(
             "Spalvos", "Paletė ir spalvų intensyvumas",
@@ -264,6 +294,7 @@ internal object PaletteStrings {
             "Pasirinkite bet kurią „Firefox“ spalvą",
             "Spalvų intensyvumas", "Neutrali", "Švelni", "Šviesioji", "Intensyvi",
             "Taikyti",
+            "Pagal sistemą",
         ),
         "hu" to listOf(
             "Színek", "Paletta és színerősség",
@@ -272,6 +303,7 @@ internal object PaletteStrings {
             "Válasszon bármilyen színt a Firefoxhoz",
             "Színerősség", "Semleges", "Lágy", "Világos", "Erős",
             "Alkalmaz",
+            "Rendszer követése",
         ),
         "ro" to listOf(
             "Culori", "Paletă și intensitatea culorilor",
@@ -280,6 +312,7 @@ internal object PaletteStrings {
             "Alege orice culoare pentru Firefox",
             "Intensitatea culorilor", "Neutru", "Fin", "Luminos", "Intens",
             "Aplică",
+            "Conform sistemului",
         ),
         "bg" to listOf(
             "Цветове", "Палитра и наситеност на цветовете",
@@ -288,6 +321,7 @@ internal object PaletteStrings {
             "Изберете цвят за Firefox",
             "Наситеност на цветовете", "Неутрално", "Нежно", "Светло", "Откроено",
             "Прилагане",
+            "Според системата",
         ),
         "sr" to listOf(
             "Боје", "Палета и интензитет боја",
@@ -296,6 +330,7 @@ internal object PaletteStrings {
             "Одаберите било коју боју за Firefox",
             "Интензитет боја", "Неутрално", "Меко", "Светло", "Интензивно",
             "Примени",
+            "Прати систем",
         ),
         "hr" to listOf(
             "Boje", "Paleta i intenzitet boja",
@@ -304,6 +339,7 @@ internal object PaletteStrings {
             "Odaberite bilo koju boju za Firefox",
             "Intenzitet boja", "Neutralno", "Manji kontrast", "Svijetlo", "Veći kontrast",
             "Primijeni",
+            "Prati sustav",
         ),
         "bs" to listOf(
             "Boje", "Paleta i intenzitet boja",
@@ -312,6 +348,7 @@ internal object PaletteStrings {
             "Odaberite bilo koju boju za Firefox",
             "Intenzitet boja", "Neutralno", "Nježno", "Svijetlo", "Intenzivno",
             "Primijeni",
+            "Prati sistem",
         ),
         "sl" to listOf(
             "Barve", "Paleta in jakost barv",
@@ -320,6 +357,7 @@ internal object PaletteStrings {
             "Izberite poljubno barvo za Firefox",
             "Jakost barv", "Nevtralno", "Nežno", "Svetlo", "Močno",
             "Uporabi",
+            "Sledi sistemu",
         ),
         "sq" to listOf(
             "Ngjyrat", "Paleta dhe intensiteti i ngjyrave",
@@ -328,6 +366,7 @@ internal object PaletteStrings {
             "Zgjidh cilëndo ngjyrë për Firefox-in",
             "Intensiteti i ngjyrave", "Neutrale", "E butë", "E ndritshme", "Intensiv",
             "Zbato",
+            "Ndiq sistemin",
         ),
         "el" to listOf(
             "Χρώματα", "Παλέτα και ένταση χρωμάτων",
@@ -336,6 +375,7 @@ internal object PaletteStrings {
             "Επιλέξτε οποιοδήποτε χρώμα για το Firefox",
             "Ένταση χρωμάτων", "Ουδέτερο", "Απαλό", "Φωτεινό", "Έντονο",
             "Εφαρμογή",
+            "Ακολούθηση συστήματος",
         ),
         "tr" to listOf(
             "Renkler", "Palet ve renk yoğunluğu",
@@ -344,6 +384,7 @@ internal object PaletteStrings {
             "Firefox için istediğiniz rengi seçin",
             "Renk yoğunluğu", "Nötr", "Yumuşak", "Parlak", "Yoğun",
             "Uygula",
+            "Sistemi takip et",
         ),
         "az" to listOf(
             "Rənglər", "Palitra və rəng intensivliyi",
@@ -352,6 +393,7 @@ internal object PaletteStrings {
             "Firefox üçün istənilən rəngi seçin",
             "Rəng intensivliyi", "Neytral", "Yumşaq", "Parlaq", "İntensiv",
             "Tətbiq edin",
+            "Sistemə uyğun",
         ),
         "kk" to listOf(
             "Түстер", "Палитра және түс қанықтығы",
@@ -360,6 +402,7 @@ internal object PaletteStrings {
             "Firefox үшін қалаған түсті таңдаңыз",
             "Түс қанықтығы", "Бейтарап", "Жұмсақ", "Жарық", "Қанық",
             "Қолдану",
+            "Жүйе бойынша",
         ),
         "uz" to UZ,
         "tt" to listOf(
@@ -369,6 +412,7 @@ internal object PaletteStrings {
             "Firefox өчен теләсә нинди төс сайлагыз",
             "Төс куелыгы", "Нейтраль", "Йомшак", "Якты", "Көчле",
             "Куллану",
+            "Система буенча",
         ),
         "tg" to listOf(
             "Рангҳо", "Палитра ва шиддати ранг",
@@ -377,6 +421,7 @@ internal object PaletteStrings {
             "Барои Firefox ранги дилхоҳро интихоб кунед",
             "Шиддати ранг", "Бетараф", "Мулоим", "Равшан", "Пурранг",
             "Татбиқ кардан",
+            "Мувофиқи низом",
         ),
         "ka" to listOf(
             "ფერები", "პალიტრა და ფერის ინტენსივობა",
@@ -385,6 +430,7 @@ internal object PaletteStrings {
             "აირჩიეთ ნებისმიერი ფერი Firefox-ისთვის",
             "ფერის ინტენსივობა", "ნეიტრალური", "რბილი", "კაშკაშა", "მუქი",
             "გამოყენება",
+            "სისტემის მიხედვით",
         ),
         "hy-rAM" to listOf(
             "Գույներ", "Գունապնակ և գույնի ինտենսիվություն",
@@ -393,6 +439,7 @@ internal object PaletteStrings {
             "Ընտրեք ցանկացած գույն Firefox-ի համար",
             "Գույնի ինտենսիվություն", "Չեզոք", "Փափուկ", "Պայծառ", "Հագեցած",
             "Կիրառել",
+            "Ըստ համակարգի",
         ),
         "ar" to listOf(
             "الألوان", "لوحة الألوان وشدّتها",
@@ -401,6 +448,7 @@ internal object PaletteStrings {
             "اختر أي لون لـ Firefox",
             "شدّة الألوان", "محايد", "ناعم", "زاهٍ", "مُشبَع",
             "تطبيق",
+            "اتّباع النظام",
         ),
         "fa" to FA,
         "iw" to listOf(
@@ -410,6 +458,7 @@ internal object PaletteStrings {
             "אפשר לבחור כל צבע ל-Firefox",
             "עוצמת הצבע", "ניטרלי", "רך", "בהיר", "עז",
             "אישור",
+            "לפי המערכת",
         ),
         "ur" to UR,
         "ckb" to listOf(
@@ -419,6 +468,7 @@ internal object PaletteStrings {
             "هەر ڕەنگێک بۆ Firefox هەڵبژێرە",
             "چڕی ڕەنگ", "بێلایەن", "نەرم", "گەش", "توند",
             "جێبەجێکردن",
+            "شوێنکەوتنی سیستەم",
         ),
         "kmr" to listOf(
             "Reng", "Palet û hêza rengan",
@@ -427,6 +477,7 @@ internal object PaletteStrings {
             "Ji bo Firefoxê rengekî hilbijêre",
             "Hêza rengan", "Bêalî", "Nerm", "Geş", "Xurt",
             "Bisepîne",
+            "Li gorî pergalê",
         ),
         "ug" to listOf(
             "رەڭلەر", "رەڭ تاختىسى ۋە رەڭ قويۇقلۇقى",
@@ -435,6 +486,7 @@ internal object PaletteStrings {
             "Firefox ئۈچۈن خالىغان رەڭنى تاللاڭ",
             "رەڭ قويۇقلۇقى", "بىتەرەپ", "يۇمشاق", "يورۇق", "قويۇق",
             "ئىشلىتىش",
+            "سىستېمىغا ئەگىشىش",
         ),
         "hi-rIN" to HI,
         "bn" to listOf(
@@ -444,6 +496,7 @@ internal object PaletteStrings {
             "Firefox-এর জন্য যেকোনও রঙ বেছে নিন",
             "রঙের তীব্রতা", "নিরপেক্ষ", "সফ্ট", "উজ্জ্বল", "বোল্ড",
             "প্রয়োগ করুন",
+            "সিস্টেম অনুযায়ী",
         ),
         "gu-rIN" to listOf(
             "રંગો", "પૅલેટ અને રંગની તીવ્રતા",
@@ -452,6 +505,7 @@ internal object PaletteStrings {
             "Firefox માટે કોઈપણ રંગ પસંદ કરો",
             "રંગની તીવ્રતા", "તટસ્થ", "સૌમ્ય", "બ્રાઇટ", "બોલ્ડ",
             "લાગુ કરો",
+            "સિસ્ટમ મુજબ",
         ),
         "mr" to listOf(
             "रंग", "पॅलेट आणि रंगाची तीव्रता",
@@ -460,6 +514,7 @@ internal object PaletteStrings {
             "Firefox साठी कोणताही रंग निवडा",
             "रंगाची तीव्रता", "न्यूट्रल", "सॉफ्ट", "ब्राइट", "ठळक",
             "लागू करा",
+            "सिस्टमनुसार",
         ),
         "pa-rIN" to listOf(
             "ਰੰਗ", "ਪੈਲੇਟ ਅਤੇ ਰੰਗ ਦੀ ਤੀਬਰਤਾ",
@@ -468,6 +523,7 @@ internal object PaletteStrings {
             "Firefox ਲਈ ਕੋਈ ਵੀ ਰੰਗ ਚੁਣੋ",
             "ਰੰਗ ਦੀ ਤੀਬਰਤਾ", "ਨਿਰਪੱਖ", "ਸਾਫ਼ਟ", "ਸ਼ਾਨਦਾਰ", "ਬੋਲਡ",
             "ਲਾਗੂ ਕਰੋ",
+            "ਸਿਸਟਮ ਮੁਤਾਬਕ",
         ),
         "pa-rPK" to PA_PK,
         "ne-rNP" to listOf(
@@ -477,6 +533,7 @@ internal object PaletteStrings {
             "Firefox का लागि कुनै पनि रङ छनौट गर्नुहोस्",
             "रङको तीव्रता", "तटस्थ", "कोमल", "उज्यालो", "बोल्ड",
             "लागू गर्नुहोस्",
+            "प्रणाली अनुसार",
         ),
         "or" to listOf(
             "ରଙ୍ଗ", "ପ୍ୟାଲେଟ ଓ ରଙ୍ଗର ତୀବ୍ରତା",
@@ -485,6 +542,7 @@ internal object PaletteStrings {
             "Firefox ପାଇଁ ଯେ କୌଣସି ରଙ୍ଗ ବାଛନ୍ତୁ",
             "ରଙ୍ଗର ତୀବ୍ରତା", "ନ୍ୟୁଟ୍ରାଲ", "ସଫ୍ଟ", "ଉଜ୍ଜ୍ୱଳ", "ବୋଲ୍ଡ",
             "ଲାଗୁ କରନ୍ତୁ",
+            "ସିଷ୍ଟମ ଅନୁସାରେ",
         ),
         "ta" to listOf(
             "வண்ணங்கள்", "வண்ணத் தட்டு மற்றும் செறிவு",
@@ -493,6 +551,7 @@ internal object PaletteStrings {
             "Firefoxக்கு ஏதேனும் வண்ணத்தைத் தேர்வுசெய்க",
             "வண்ணச் செறிவு", "நடுநிலை", "மென்மை", "பிரகாசம்", "அடர்",
             "பயன்படுத்து",
+            "சிஸ்டத்தைப் பின்பற்று",
         ),
         "te" to listOf(
             "కలర్స్", "పాలెట్, కలర్ తీవ్రత",
@@ -501,6 +560,7 @@ internal object PaletteStrings {
             "Firefox కోసం ఏదైనా కలర్‌ను ఎంచుకోండి",
             "కలర్ తీవ్రత", "మధ్యస్థం", "సాఫ్ట్", "బ్రైట్", "బోల్డ్",
             "వర్తింపజేయండి",
+            "సిస్టమ్‌ను అనుసరించండి",
         ),
         "kn" to listOf(
             "ಬಣ್ಣಗಳು", "ಪ್ಯಾಲೆಟ್ ಮತ್ತು ಬಣ್ಣದ ತೀವ್ರತೆ",
@@ -509,6 +569,7 @@ internal object PaletteStrings {
             "Firefox ಗಾಗಿ ಯಾವುದೇ ಬಣ್ಣವನ್ನು ಆರಿಸಿ",
             "ಬಣ್ಣದ ತೀವ್ರತೆ", "ನ್ಯೂಟ್ರಲ್", "ಸಾಫ್ಟ್", "ಬ್ರೈಟ್", "ಬೋಲ್ಡ್",
             "ಅನ್ವಯಿಸಿ",
+            "ಸಿಸ್ಟಂ ಅನುಸರಿಸಿ",
         ),
         "ml" to listOf(
             "നിറങ്ങൾ", "പാലറ്റും നിറത്തിന്റെ തീവ്രതയും",
@@ -517,6 +578,7 @@ internal object PaletteStrings {
             "Firefox-ന് ഏത് നിറവും തിരഞ്ഞെടുക്കൂ",
             "നിറത്തിന്റെ തീവ്രത", "ന്യൂട്രൽ", "സോഫ്‌റ്റ്", "തെളിച്ചമുള്ളത്", "ബോൾഡ്",
             "ബാധകമാക്കുക",
+            "സിസ്റ്റം പിന്തുടരുക",
         ),
         "si" to listOf(
             "වර්ණ", "වර්ණ තලය සහ වර්ණ තීව්‍රතාව",
@@ -525,6 +587,7 @@ internal object PaletteStrings {
             "Firefox සඳහා ඕනෑ වර්ණයක් තෝරා ගන්න",
             "වර්ණ තීව්‍රතාව", "මධ්‍යස්ථ", "මෘදු", "ආලෝකමත්", "තදකුරු",
             "යොදන්න",
+            "පද්ධතිය අනුගමනය කරන්න",
         ),
         "th" to listOf(
             "สี", "จานสีและความเข้มของสี",
@@ -533,6 +596,7 @@ internal object PaletteStrings {
             "เลือกสีใดก็ได้ให้กับ Firefox",
             "ความเข้มของสี", "กลางๆ", "นุ่มนวล", "สดใส", "โดดเด่น",
             "ใช้",
+            "ตามระบบ",
         ),
         "lo" to listOf(
             "ສີ", "ຈານສີ ແລະ ຄວາມເຂັ້ມຂອງສີ",
@@ -541,6 +605,7 @@ internal object PaletteStrings {
             "ເລືອກສີໃດກໍໄດ້ໃຫ້ກັບ Firefox",
             "ຄວາມເຂັ້ມຂອງສີ", "ກາງໆ", "ນຸ້ມນວນ", "ສົດໃສ", "ໂດດເດັ່ນ",
             "ນຳໃຊ້",
+            "ຕາມລະບົບ",
         ),
         "km" to listOf(
             "ពណ៌", "ក្ដារពណ៌ និងកម្រិតពណ៌",
@@ -549,6 +614,7 @@ internal object PaletteStrings {
             "ជ្រើសរើសពណ៌ណាមួយសម្រាប់ Firefox",
             "កម្រិតពណ៌", "ធម្មតា", "ស្រទន់", "ភ្លឺ", "ខ្លាំង",
             "ដាក់ប្រើ",
+            "តាមប្រព័ន្ធ",
         ),
         "my" to listOf(
             "အရောင်များ", "အရောင်စု နှင့် အရောင်ပြင်းအား",
@@ -557,6 +623,7 @@ internal object PaletteStrings {
             "Firefox အတွက် အရောင်ရွေးပါ",
             "အရောင်ပြင်းအား", "ပုံမှန်", "နူးညံ့", "လင်း", "ပြင်း",
             "အသုံးပြုရန်",
+            "စနစ်အတိုင်း",
         ),
         "vi" to listOf(
             "Màu", "Bảng màu và cường độ màu",
@@ -565,6 +632,7 @@ internal object PaletteStrings {
             "Chọn màu bất kỳ cho Firefox",
             "Cường độ màu", "Trung tính", "Dịu êm", "Sáng", "Đậm",
             "Áp dụng",
+            "Theo hệ thống",
         ),
         "in" to listOf(
             "Warna", "Palet dan intensitas warna",
@@ -573,6 +641,7 @@ internal object PaletteStrings {
             "Pilih warna apa pun untuk Firefox",
             "Intensitas warna", "Netral", "Lembut", "Cerah", "Pekat",
             "Terapkan",
+            "Ikuti sistem",
         ),
         "su" to listOf(
             "Warna", "Palét jeung inténsitas warna",
@@ -581,6 +650,7 @@ internal object PaletteStrings {
             "Pilih warna naon waé pikeun Firefox",
             "Inténsitas warna", "Nétral", "Lemes", "Caang", "Pekat",
             "Larapkeun",
+            "Turutan sistem",
         ),
         "tl" to listOf(
             "Mga Kulay", "Palette at tindi ng kulay",
@@ -589,6 +659,7 @@ internal object PaletteStrings {
             "Pumili ng anumang kulay para sa Firefox",
             "Tindi ng kulay", "Neutral", "Banayad", "Maliwanag", "Matapang",
             "Ilapat",
+            "Sundin ang system",
         ),
         "ja" to listOf(
             "色", "パレットと色の強さ",
@@ -597,6 +668,7 @@ internal object PaletteStrings {
             "Firefox の色を自由に選択できます",
             "色の強さ", "ニュートラル", "ソフト", "明るい", "鮮やか",
             "適用",
+            "システムに従う",
         ),
         "ko" to listOf(
             "색상", "팔레트 및 색상 강도",
@@ -605,6 +677,7 @@ internal object PaletteStrings {
             "Firefox에 적용될 색상을 선택하세요",
             "색상 강도", "뉴트럴", "소프트", "브라이트", "진한",
             "적용",
+            "시스템 설정 따르기",
         ),
         "zh-rCN" to listOf(
             "颜色", "调色板和颜色强度",
@@ -613,6 +686,7 @@ internal object PaletteStrings {
             "为 Firefox 选择任意颜色",
             "颜色强度", "中性", "柔和", "明亮", "浓烈",
             "应用",
+            "跟随系统",
         ),
         "zh-rTW" to listOf(
             "顏色", "調色盤與色彩強度",
@@ -621,6 +695,7 @@ internal object PaletteStrings {
             "為 Firefox 選擇任何想要的顏色",
             "色彩強度", "中性", "柔和", "明亮", "強烈",
             "套用",
+            "跟隨系統",
         ),
         "am" to listOf(
             "ቀለሞች", "ቤተ-ቀለም እና የቀለም ጥንካሬ",
@@ -629,6 +704,7 @@ internal object PaletteStrings {
             "ለFirefox ማንኛውንም ቀለም ይምረጡ",
             "የቀለም ጥንካሬ", "ገለልተኛ", "ለስላሳ", "ብሩህ", "ደማቅ",
             "ተግብር",
+            "ሥርዓቱን ተከተል",
         ),
         "ca" to listOf(
             "Colors", "Paleta i intensitat del color",
@@ -637,6 +713,7 @@ internal object PaletteStrings {
             "Tria qualsevol color per al Firefox",
             "Intensitat del color", "Neutre", "Suau", "Alegre", "Atrevit",
             "Aplica",
+            "Segueix el sistema",
         ),
         "eu" to listOf(
             "Koloreak", "Paleta eta kolore-intentsitatea",
@@ -645,6 +722,7 @@ internal object PaletteStrings {
             "Aukeratu edozein kolore Firefox-erako",
             "Kolore-intentsitatea", "Neutroa", "Leuna", "Distiratsua", "Indartsua",
             "Aplikatu",
+            "Jarraitu sistemari",
         ),
         "gl" to listOf(
             "Cores", "Paleta e intensidade da cor",
@@ -653,6 +731,7 @@ internal object PaletteStrings {
             "Elixe calquera cor para Firefox",
             "Intensidade da cor", "Neutra", "Suave", "Brillo", "Intensa",
             "Aplicar",
+            "Seguir o sistema",
         ),
         "ast" to listOf(
             "Colores", "Paleta ya intensidá del color",
@@ -661,6 +740,7 @@ internal object PaletteStrings {
             "Escueyi cualesquier color pa Firefox",
             "Intensidá del color", "Neutru", "Suave", "Brillante", "Intensu",
             "Aplicar",
+            "Siguir al sistema",
         ),
         "an" to listOf(
             "Colors", "Paleta e intensidat d’a color",
@@ -669,6 +749,7 @@ internal object PaletteStrings {
             "Triga qualsequier color ta Firefox",
             "Intensidat d’a color", "Neutra", "Suau", "Brillant", "Intensa",
             "Aplicar",
+            "Seguir o sistema",
         ),
         "oc" to listOf(
             "Colors", "Paleta e intensitat de la color",
@@ -677,6 +758,7 @@ internal object PaletteStrings {
             "Causissètz una color per Firefox",
             "Intensitat de la color", "Neutra", "Doça", "Viva", "Intensa",
             "Aplicar",
+            "Seguir lo sistèma",
         ),
         "co" to listOf(
             "Culori", "Tavuletta è intensità di i culori",
@@ -685,6 +767,7 @@ internal object PaletteStrings {
             "Sciglite un culore per Firefox",
             "Intensità di i culori", "Neutru", "Dolce", "Vivu", "Intensu",
             "Appiecà",
+            "Seguità u sistema",
         ),
         "fur" to listOf(
             "Colôrs", "Palete e intensitât dai colôrs",
@@ -693,6 +776,7 @@ internal object PaletteStrings {
             "Sielç un colôr par Firefox",
             "Intensitât dai colôrs", "Neutri", "Dolç", "Lusint", "Fuart",
             "Apliche",
+            "Seguìs il sisteme",
         ),
         "lij" to listOf(
             "Coî", "Tavolòssa e fòrsa di coî",
@@ -701,6 +785,7 @@ internal object PaletteStrings {
             "Çerni un cô pe Firefox",
             "Fòrsa di coî", "Neutro", "Dôçe", "Vivo", "Fòrte",
             "Aplica",
+            "Segoî o sistema",
         ),
         "vec" to listOf(
             "Cołori", "Tavołosa e intensità dei cołori",
@@ -709,6 +794,7 @@ internal object PaletteStrings {
             "Sièłi un cołor par Firefox",
             "Intensità dei cołori", "Neutro", "Dolse", "Vivo", "Forte",
             "Àplica",
+            "Segui el sistema",
         ),
         "scn" to listOf(
             "Culura", "Tavulozza e ntinsità dî culura",
@@ -717,6 +803,7 @@ internal object PaletteStrings {
             "Scegghi un culuri pi Firefox",
             "Ntinsità dî culura", "Nutrali", "Moddu", "Vivu", "Forti",
             "Àpplica",
+            "Secuta u sistema",
         ),
         "sc" to listOf(
             "Colores", "Paleta e intensidade de sos colores",
@@ -725,6 +812,7 @@ internal object PaletteStrings {
             "Sèbera unu colore pro Firefox",
             "Intensidade de sos colores", "Neutru", "Modde", "Bivu", "Forte",
             "Àplica",
+            "Sighi su sistema",
         ),
         "rm" to listOf(
             "Colurs", "Paletta ed intensitad da las colurs",
@@ -733,6 +821,7 @@ internal object PaletteStrings {
             "Tscherna ina colur per Firefox",
             "Intensitad da las colurs", "Neutrala", "Lomma", "Viva", "Ferma",
             "Applitgar",
+            "Suandar al sistem",
         ),
         "ia" to listOf(
             "Colores", "Paletta e intensitate del colores",
@@ -741,6 +830,7 @@ internal object PaletteStrings {
             "Elige un color pro Firefox",
             "Intensitate del colores", "Neutre", "Molle", "Vive", "Forte",
             "Applicar",
+            "Sequer le systema",
         ),
         "eo" to listOf(
             "Koloroj", "Paletro kaj forteco de koloroj",
@@ -749,6 +839,7 @@ internal object PaletteStrings {
             "Elektu ajnan koloron por Firefox",
             "Forteco de koloroj", "Neŭtrala", "Milda", "Hela", "Forta",
             "Apliki",
+            "Sekvi la sistemon",
         ),
         "cy" to listOf(
             "Lliwiau", "Palet a chryfder lliw",
@@ -757,6 +848,7 @@ internal object PaletteStrings {
             "Dewiswch unrhyw liw ar gyfer Firefox",
             "Cryfder lliw", "Niwtral", "Meddal", "Llachar", "Beiddgar",
             "Gosod",
+            "Dilyn y system",
         ),
         "ga-rIE" to listOf(
             "Dathanna", "Pailéad agus neart datha",
@@ -765,6 +857,7 @@ internal object PaletteStrings {
             "Roghnaigh dath ar bith do Firefox",
             "Neart datha", "Neodrach", "Bog", "Geal", "Láidir",
             "Cuir i bhfeidhm",
+            "Lean an córas",
         ),
         "gd" to listOf(
             "Dathan", "Pailead is neart nan dathan",
@@ -773,6 +866,7 @@ internal object PaletteStrings {
             "Tagh dath sam bith airson Firefox",
             "Neart nan dathan", "Neodrach", "Bog", "Soilleir", "Làidir",
             "Cuir an sàs",
+            "Lean an siostam",
         ),
         "br" to listOf(
             "Livioù", "Livaoueg ha nerzh al livioù",
@@ -781,6 +875,7 @@ internal object PaletteStrings {
             "Dibabit ul liv evit Firefox",
             "Nerzh al livioù", "Neptu", "Dous", "Lugernus", "Kreñv",
             "Arloañ",
+            "Heuliañ ar reizhiad",
         ),
         "hsb" to listOf(
             "Barby", "Paleta a intensita barbow",
@@ -789,6 +884,7 @@ internal object PaletteStrings {
             "Wubjerće barbu za Firefox",
             "Intensita barbow", "Neutralny", "Mjechki", "Swětły", "Sylny",
             "Nałožić",
+            "Po systemje",
         ),
         "dsb" to listOf(
             "Barwy", "Paleta a intensita barwow",
@@ -797,6 +893,7 @@ internal object PaletteStrings {
             "Wubjeŕśo barwu za Firefox",
             "Intensita barwow", "Neutralny", "Měki", "Swětły", "Mócny",
             "Nałožyś",
+            "Pó systemje",
         ),
         "szl" to listOf(
             "Farby", "Paleta i intynsywność farb",
@@ -805,6 +902,7 @@ internal object PaletteStrings {
             "Wybier farba do Firefoxa",
             "Intynsywność farb", "Neutralny", "Łagodny", "Jasny", "Mocny",
             "Zastosuj",
+            "Podug systymu",
         ),
         "yo" to listOf(
             "Àwọn àwọ̀", "Pálẹ́ẹ̀tì àti agbára àwọ̀",
@@ -813,6 +911,7 @@ internal object PaletteStrings {
             "Yan àwọ̀ èyíkéyìí fún Firefox",
             "Agbára àwọ̀", "Àárín", "Rírọ̀", "Mọ́lẹ̀", "Lágbára",
             "Lò ó",
+            "Tẹ̀lé sístẹ́mù",
         ),
 
         // The same fallbacks as PromptStrings: the language their speakers also read.

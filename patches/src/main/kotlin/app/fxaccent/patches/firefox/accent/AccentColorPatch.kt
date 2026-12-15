@@ -90,12 +90,12 @@ val accentColorPatch = patch(
     val systemColors by booleanOption(
         key = "systemColors",
         default = true,
-        title = "Use system colors (Material You)",
+        title = "Use Material You colors",
         description = "On Android 12 and newer, take the colors from the system palette, " +
             "like the system settings do: they follow the wallpaper or the colors picked in the system " +
-            "settings, without patching again (Settings > Customize > Apply system colors restarts Firefox with them). " +
+            "settings, without patching again (Settings > Customize > Update colors restarts Firefox with them). " +
             "Settings > Customize > Colors picks another palette or color strength for Firefox. " +
-            "Can be turned off in Firefox: Settings > Customize > System colors. " +
+            "Can be turned off in Firefox: Settings > Customize > Material You colors. " +
             "The accent color below is used on older Android versions and when turned off.",
     )
 
@@ -358,7 +358,7 @@ private fun withNightCopies(entries: List<SystemColorTable.Entry>): List<SystemC
 
 // endregion
 
-// region Setting (Settings > Customize > System colors)
+// region Setting (Settings > Customize > Material You colors)
 
 private const val SETTING_TITLE = "fxaccent_system_colors_title"
 private const val SETTING_SUMMARY = "fxaccent_system_colors_summary"
@@ -371,7 +371,7 @@ private val PALETTE_STRINGS = listOf(
     "fxaccent_palette_title", "fxaccent_palette_summary", "fxaccent_palette_device", "fxaccent_palette_other",
     "fxaccent_palette_device_subheader", "fxaccent_palette_other_subheader", "fxaccent_palette_strength",
     "fxaccent_palette_neutral", "fxaccent_palette_soft", "fxaccent_palette_bright", "fxaccent_palette_bold",
-    "fxaccent_palette_apply",
+    "fxaccent_palette_apply", "fxaccent_palette_follow_system",
 )
 
 

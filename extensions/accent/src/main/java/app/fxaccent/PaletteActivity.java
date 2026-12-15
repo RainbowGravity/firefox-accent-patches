@@ -89,6 +89,11 @@ public final class PaletteActivity extends Activity {
     private LinearLayout strengths;
     private LinearLayout tabs;
     private TextView[] tabViews;
+    private LinearLayout followRow;
+    private TextView followLabel;
+    private ToggleView follow;
+    private HorizontalScrollView swatchScroll;
+    private int scrolledTab = -1;
 
     // region Firefox's theme
 
@@ -125,15 +130,13 @@ public final class PaletteActivity extends Activity {
         systemSeed = FxPalette.systemSeed(this);
         systemStyle = FxPalette.systemStyle(this);
         wallpaperSeeds = new ArrayList<>();
-        for (int wallpaperSeed : FxPalette.wallpaperSeeds(this, false)) {
-            if (!sameHue(wallpaperSeed, systemSeed)) wallpaperSeeds.add(wallpaperSeed);
-        }
+        for (int wallpaperSeed : FxPalette.wallpaperSeeds(this, false)) wallpaperSeeds.add(wallpaperSeed);
 
         savedSeed = FxPalette.pickedSeed(this);
         savedStyle = FxPalette.pickedStyle(this);
         seed = savedSeed;
         style = savedStyle;
-        tab = presetIndex(seed) >= 0 ? 1 : 0;
+        tab = presetIndex(effectiveSeed()) >= 0 ? 1 : 0;
         if (state != null) {
             seed = state.getInt(STATE_SEED, seed);
             style = state.getString(STATE_STYLE, style);
@@ -173,16 +176,21 @@ public final class PaletteActivity extends Activity {
         return -1;
     }
 
-    private static boolean sameHue(int a, int b) {
-        double distance = Math.abs(app.fxaccent.mcu.hct.Hct.fromInt(a | 0xFF000000).getHue()
-                - app.fxaccent.mcu.hct.Hct.fromInt(b | 0xFF000000).getHue());
-        return Math.min(distance, 360 - distance) < 15;
+    /** The palette of the system, followed as it changes: no seed and no style of its own. */
+    private boolean following() {
+        return seed < 0 && style == null;
     }
 
     private void pickSystem() {
         seed = -1;
         style = null;
         refresh();
+    }
+
+    /** Stops following the system: its palette of now is kept. */
+    private void freeze() {
+        style = effectiveStyle();
+        seed = effectiveSeed();
     }
 
     private void pickSeed(int newSeed, String presetStyle) {
@@ -193,8 +201,8 @@ public final class PaletteActivity extends Activity {
     }
 
     private void pickStrength(String strength) {
-        // The system palette with its own style is the system palette itself.
-        style = seed < 0 && strength.equals(systemStyle) ? null : strength;
+        if (seed < 0) freeze();
+        style = strength;
         refresh();
     }
 
@@ -295,6 +303,7 @@ public final class PaletteActivity extends Activity {
         subheader.setPadding(dp(24), 0, dp(24), dp(16));
         panel.addView(subheader);
         HorizontalScrollView scroll = new HorizontalScrollView(this);
+        swatchScroll = scroll;
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.setClipToPadding(false);
         scroll.setPadding(dp(16), 0, dp(16), 0);
@@ -308,6 +317,27 @@ public final class PaletteActivity extends Activity {
         strengths = new LinearLayout(this);
         strengths.setPadding(dp(12), 0, dp(12), 0);
         panel.addView(strengths);
+        // Follow the system: on by default, off as soon as a color or a strength is picked.
+        followRow = new LinearLayout(this);
+        followRow.setGravity(Gravity.CENTER_VERTICAL);
+        followRow.setPadding(dp(24), dp(16), dp(20), 0);
+        followLabel = label(16, false);
+        followLabel.setText(text("fxaccent_palette_follow_system", "Follow system"));
+        followRow.addView(followLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        follow = new ToggleView(this);
+        followRow.addView(follow, new LinearLayout.LayoutParams(dp(52), dp(32)));
+        followRow.setContentDescription(followLabel.getText());
+        followRow.setOnClickListener(view -> {
+            if (following()) {
+                freeze();
+                refresh();
+            } else {
+                pickSystem();
+            }
+        });
+        // Android 12+ has a palette of its own: nothing to follow before.
+        followRow.setVisibility(sdk >= Build.VERSION_CODES.S ? View.VISIBLE : View.GONE);
+        panel.addView(followRow);
         LinearLayout.LayoutParams panelParams =
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         panelParams.setMargins(dp(16), 0, dp(16), dp(12));
@@ -382,17 +412,42 @@ public final class PaletteActivity extends Activity {
 
         fillSwatches();
         fillStrengths();
+
+        followLabel.setTextColor(colors.onSurface);
+        follow.set(following(), colors);
+        followRow.setBackground(ripple(shape(Color.TRANSPARENT, dp(16)), colors.onSurface));
+        followRow.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName("android.widget.Switch");
+                info.setCheckable(true);
+                info.setChecked(following());
+            }
+        });
+
+        // The picked color in sight, when the row is shown.
+        if (scrolledTab != tab) {
+            scrolledTab = tab;
+            swatchScroll.scrollTo(0, 0);
+            for (int i = 0; i < swatches.getChildCount(); i++) {
+                View swatch = swatches.getChildAt(i);
+                if (!swatch.isSelected()) continue;
+                swatchScroll.post(() -> swatchScroll.scrollTo(
+                        Math.max(0, swatch.getLeft() + swatch.getWidth() / 2 - swatchScroll.getWidth() / 2), 0));
+                break;
+            }
+        }
     }
 
     private void fillSwatches() {
         swatches.removeAllViews();
         String strength = isStrength(effectiveStyle()) ? effectiveStyle() : Palette.TONAL_SPOT;
+        // Following the system, its color is the one shown picked.
+        int picked = effectiveSeed();
         if (tab == 0) {
-            SwatchView system = swatch(Swatch.split(systemSeed, systemStyle, sdk), seed < 0);
-            system.setContentDescription(text("fxaccent_system_colors_title", "System colors"));
-            system.setOnClickListener(view -> pickSystem());
             for (int wallpaperSeed : wallpaperSeeds) {
-                SwatchView view = swatch(Swatch.split(wallpaperSeed, strength, sdk), seed == wallpaperSeed);
+                SwatchView view = swatch(Swatch.split(wallpaperSeed, strength, sdk), picked == wallpaperSeed);
                 view.setContentDescription(String.format("#%06X", wallpaperSeed));
                 view.setOnClickListener(clicked -> pickSeed(wallpaperSeed, null));
             }
@@ -401,10 +456,10 @@ public final class PaletteActivity extends Activity {
                 int presetSeed = PRESET_SEEDS[i];
                 String presetStyle = PRESET_STYLES[i];
                 // The picked one shows the palette Apply gives, in the strength picked for it.
-                String shown = seed == presetSeed ? effectiveStyle() : presetStyle;
+                String shown = picked == presetSeed ? effectiveStyle() : presetStyle;
                 boolean split = Palette.MONOCHROMATIC.equals(shown) || Palette.FRUIT_SALAD.equals(shown);
                 Swatch colors = split ? Swatch.split(presetSeed, shown, sdk) : Swatch.solid(presetSeed, shown, sdk);
-                SwatchView view = swatch(colors, seed == presetSeed);
+                SwatchView view = swatch(colors, picked == presetSeed);
                 view.setContentDescription(String.format("#%06X", presetSeed));
                 view.setOnClickListener(clicked -> pickSeed(presetSeed, presetStyle));
             }
@@ -469,7 +524,7 @@ public final class PaletteActivity extends Activity {
     /** The colors of a scheme the screen and the preview use. */
     static final class Colors {
         final int surface, surfaceContainer, surfaceContainerHigh, surfaceContainerHighest, surfaceBright;
-        final int onSurface, onSurfaceVariant, outlineVariant;
+        final int onSurface, onSurfaceVariant, outline, outlineVariant;
         final int primary, onPrimary, primaryContainer, secondaryContainer, onSecondaryContainer, tertiary;
 
         Colors(DynamicScheme scheme) {
@@ -481,6 +536,7 @@ public final class PaletteActivity extends Activity {
             surfaceBright = roles.surfaceBright().getArgb(scheme);
             onSurface = roles.onSurface().getArgb(scheme);
             onSurfaceVariant = roles.onSurfaceVariant().getArgb(scheme);
+            outline = roles.outline().getArgb(scheme);
             outlineVariant = roles.outlineVariant().getArgb(scheme);
             primary = roles.primary().getArgb(scheme);
             onPrimary = roles.onPrimary().getArgb(scheme);
@@ -516,6 +572,48 @@ public final class PaletteActivity extends Activity {
     // endregion
 
     // region Drawing
+
+    /** A switch of Material 3, in the colors of the palette picked. */
+    static final class ToggleView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rect = new RectF();
+        private boolean on;
+        private Colors colors;
+
+        ToggleView(Context context) {
+            super(context);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+
+        void set(boolean on, Colors colors) {
+            this.on = on;
+            this.colors = colors;
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            if (colors == null) return;
+            float density = getResources().getDisplayMetrics().density;
+            float width = getWidth(), height = getHeight(), radius = height / 2;
+            rect.set(0, 0, width, height);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(on ? colors.primary : colors.surfaceContainerHighest);
+            canvas.drawRoundRect(rect, radius, radius, paint);
+            if (!on) {
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(2 * density);
+                paint.setColor(colors.outline);
+                rect.inset(density, density);
+                canvas.drawRoundRect(rect, radius - density, radius - density, paint);
+                paint.setStyle(Paint.Style.FILL);
+            }
+            float thumb = (on ? 12 : 8) * density;
+            float x = on ? width - radius : radius;
+            paint.setColor(on ? colors.onPrimary : colors.outline);
+            canvas.drawCircle(x, height / 2, thumb, paint);
+        }
+    }
 
     /** A round swatch, ringed when selected. */
     static final class SwatchView extends View {

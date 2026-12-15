@@ -7,12 +7,13 @@
   like the system settings do: backgrounds take the same tones as the system settings (the Material
   surface colors on Android 16+), cards take the system card color, the search engine button the color
   of the toolbar, and the menu notification dot takes the accent. No re-patching after a wallpaper change: tap
-  **Settings → Customize → Apply system colors** and Firefox restarts with the new colors.
-  The **System colors** switch next to it turns this off (applied by the same button).
+  **Settings → Customize → Update colors** and Firefox restarts with the new colors.
+  The **Material You colors** switch next to it turns this off (applied by the same button).
   When the system colors change while Firefox runs, a popup offers the same restart.
 - **Palette picker**: **Settings → Customize → Colors** picks another palette for Firefox alone, like the
-  color picker of Android 17: **Device colors** (the system palette, or a color of the wallpaper) or
-  **Other colors** (the presets of Android), and the **color strength** (neutral, soft, bright, bold).
+  color picker of Android 17: **Device colors** (the colors of the wallpaper) or **Other colors** (the
+  presets of Android), and the **color strength** (neutral, soft, bright, bold). **Follow system**, on
+  by default, keeps the palette of the system; picking a color or a strength turns it off.
   Its colors are generated the way Android generates the system ones (Material Color Utilities, with the
   color spec of the Android version), and the screen previews them before **Apply** restarts Firefox.
 - The settings are translated into every language Firefox has.
@@ -43,7 +44,7 @@ Use a full Firefox APK, for example the official one from
 
 | Option | Default | Description |
 |---|---|---|
-| `systemColors` | `true` | Android 12+: take the colors from the system palette (Material You), and add the switch and the "Apply system colors" button to Settings → Customize |
+| `systemColors` | `true` | Android 12+: take the colors from the system palette (Material You), and add the switch and the "Update colors" button to Settings → Customize |
 | `accentColor` | `#764EDD` | Color for Android < 12 or with system colors off. The default keeps the original Firefox colors; presets or any `#RRGGBB` |
 | `tintSurfaces` | `true` | Also recolor backgrounds, surfaces, the homepage gradient and the private mode background |
 | `keepPurpleTabGroup` | `true` | Keep the colors of tab groups as they are |
