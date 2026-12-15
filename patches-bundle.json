@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-15T17:38:38",
-  "description": "## [1.2.0-dev.1](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.1.1...v1.2.0-dev.1) (2026-12-15)\n\n### ✨ New Features\n\n* Pick the palette and the color strength in Settings ([c92653e](https://github.com/RainbowGravity/firefox-accent-patches/commit/c92653ef6fff564479fa592448a9034491e74c13))\n\n### 🐛 Bug Fixes\n\n* Make the palette like the one of Android 12-15 there ([9249456](https://github.com/RainbowGravity/firefox-accent-patches/commit/924945607f773442e7227fab37d893442eb1f81c))\n* Show the picked preset in the picked color strength ([ceb267b](https://github.com/RainbowGravity/firefox-accent-patches/commit/ceb267b49d1986a9834d5cc734bafcd8ed307930))",
-  "download_url": "https://github.com/RainbowGravity/firefox-accent-patches/releases/download/v1.2.0-dev.1/patches-1.2.0-dev.1.mpp",
+  "created_at": "2026-12-15T18:33:11",
+  "description": "## [1.2.0-dev.2](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.2.0-dev.1...v1.2.0-dev.2) (2026-12-15)\n\n### ✨ New Features\n\n* Follow the system palette with a switch, and name the settings after Material You ([f876bec](https://github.com/RainbowGravity/firefox-accent-patches/commit/f876bec86cd0eda3f366fc5377b1602eeab6be68))",
+  "download_url": "https://github.com/RainbowGravity/firefox-accent-patches/releases/download/v1.2.0-dev.2/patches-1.2.0-dev.2.mpp",
   "signature_download_url": "",
-  "version": "1.2.0-dev.1",
+  "version": "1.2.0-dev.2",
   "public_key": "10l5PgkLOv+5X+NeZxIHZfRubg0SzXYZNEK5an0HnW8="
 }
