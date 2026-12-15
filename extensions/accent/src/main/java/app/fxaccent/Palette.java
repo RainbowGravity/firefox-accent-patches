@@ -126,12 +126,38 @@ public final class Palette {
             String name = NAMES[i];
             if (name == null) continue;
             try {
-                colors[i] = color(name, light, night, current, roles);
+                colors[i] = sdk < 36 ? legacy(name, style, light, current) : 0;
+                if (colors[i] == 0) colors[i] = color(name, light, night, current, roles);
             } catch (RuntimeException e) {
                 colors[i] = 0;
             }
         }
         return colors;
+    }
+
+    /**
+     * The few colors Android 12-15 makes otherwise than Material Color Utilities do with the spec of 2021
+     * (checked against Android 14): shade 500 is tone 49.6, the light outline tone 49, and the light
+     * colors on the containers tone 10. 0 for the others.
+     */
+    private static int legacy(String name, String style, DynamicScheme light, DynamicScheme current) {
+        if (name.endsWith("_500")) {
+            TonalPalette palette = paletteOf(name, current);
+            return palette == null ? 0 : Hct.from(palette.getHue(), palette.getChroma(), 49.6).toInt();
+        }
+        if (name.equals("outline_light")) return tone(light.neutralVariantPalette, 49.0);
+        if (MONOCHROMATIC.equals(style)) return 0;
+        switch (name) {
+            case "on_primary_container_light": return tone(light.primaryPalette, 10.0);
+            case "on_secondary_container_light": return tone(light.secondaryPalette, 10.0);
+            case "on_tertiary_container_light": return tone(light.tertiaryPalette, 10.0);
+            case "on_error_container_light": return tone(light.errorPalette, 10.0);
+            default: return 0;
+        }
+    }
+
+    private static int tone(TonalPalette palette, double tone) {
+        return Hct.from(palette.getHue(), palette.getChroma(), tone).toInt();
     }
 
     private static int color(
