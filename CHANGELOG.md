@@ -1,3 +1,9 @@
+## [1.1.0-dev.3](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.1.0-dev.2...v1.1.0-dev.3) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* Take the backgrounds from the neutral system palette ([6d5e137](https://github.com/RainbowGravity/firefox-accent-patches/commit/6d5e1379560f9c3d3bb231b80b0e483bc4ba577e))
+
 ## [1.1.0-dev.2](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.1.0-dev.1...v1.1.0-dev.2) (2026-12-14)
 
 ### 🐛 Bug Fixes
