@@ -1,3 +1,9 @@
+## [1.2.0-dev.2](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.2.0-dev.1...v1.2.0-dev.2) (2026-12-15)
+
+### ✨ New Features
+
+* Follow the system palette with a switch, and name the settings after Material You ([f876bec](https://github.com/RainbowGravity/firefox-accent-patches/commit/f876bec86cd0eda3f366fc5377b1602eeab6be68))
+
 ## [1.2.0-dev.1](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.1.1...v1.2.0-dev.1) (2026-12-15)
 
 ### ✨ New Features

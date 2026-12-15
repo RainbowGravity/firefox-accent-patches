@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.2.0-dev.1** (`dev`) · **1 patch** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.2.0-dev.2** (`dev`) · **1 patch** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -10,6 +10,6 @@
 
 | Patch | Details |
 |---|---|
-| **Custom accent color** | Replaces the purple accent color of Firefox with a color of your choice, in the light, dark and private themes.<br><sub>Options: Use system colors (Material You), Accent color, Tint surfaces, +1 more</sub> |
+| **Custom accent color** | Replaces the purple accent color of Firefox with a color of your choice, in the light, dark and private themes.<br><sub>Options: Use Material You colors, Accent color, Tint surfaces, +1 more</sub> |
 
 ---
