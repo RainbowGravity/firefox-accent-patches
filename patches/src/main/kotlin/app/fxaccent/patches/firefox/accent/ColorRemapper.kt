@@ -40,9 +40,18 @@ internal class ColorRemapper(
             return OkLch(original.l, chroma, hue).toRgbOrNull() ?: rgb
         }
 
-        mapping = colors.associateWith { rgb -> recolor(rgb, (OkLch.fromRgb(rgb).h + hueShift).mod(360.0)) } +
+        // The purple of Firefox itself: every color stays as it is (the tinted backgrounds would take its hue).
+        val original = seed == PurplePalette.REFERENCE
+
+        mapping = colors.associateWith { rgb ->
+            if (original) rgb else recolor(rgb, (OkLch.fromRgb(rgb).h + hueShift).mod(360.0))
+        } +
             // Not violet: rotating their hue would not land on the chosen one, so they take it as it is.
-            (if (includeSurfaces) PurplePalette.TINTED.associateWith { rgb -> recolor(rgb, chosen.h) } else emptyMap()) +
+            (if (includeSurfaces) {
+                PurplePalette.TINTED.associateWith { rgb -> if (original) rgb else recolor(rgb, chosen.h) }
+            } else {
+                emptyMap()
+            }) +
             (if (includeNeutrals) PurplePalette.NEUTRALS.associateWith { it } else emptyMap()) +
             (if (includeInformation) PurplePalette.INFORMATION.associateWith { it } else emptyMap())
     }

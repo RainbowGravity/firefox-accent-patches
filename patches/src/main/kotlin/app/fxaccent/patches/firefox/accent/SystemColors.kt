@@ -75,14 +75,30 @@ internal object SystemColors {
         0xF8F3F4 to 0x006e, // -> system_surface_container_low_light
         0x0A1A3B to 0x009b, // -> system_surface_container_dark
         0x293564 to 0x009e, // -> system_surface_bright_dark
+        // Private scheme (AcornColors privateColorScheme, fx_mobile_private_*), dark in both themes: the dark token
+        // of the same tone, one step darker than the normal dark theme, so private browsing still stands apart.
+        0x0D0321 to 0x009a, // surfaceContainerLowest, surfaceDim -> system_surface_container_lowest_dark
+        0x11042B to 0x009f, // surfaceContainerLow -> system_surface_dim_dark
+        0x180E30 to 0x0099, // background, surface, surfaceContainer -> system_surface_container_low_dark
+        0x20163A to 0x009b, // surfaceContainerHigh -> system_surface_container_dark
+        0x281D44 to 0x009d, // surfaceContainerHighest, surfaceVariant, surfaceBright -> system_surface_container_highest_dark
     )
 
     /**
-     * The background of Firefox (novaGray5, tone 97.1, and novaGray75, tone 10.1) pinned to the tones the system
-     * settings of Android 12-15 draw their background with: `system_neutral1_50` and `_900`. By its own tone
-     * novaGray5 would land between `_10` and `_50`, lighter than the system.
+     * Tones the backgrounds are pinned to, in XML and Compose alike. The background of Firefox (novaGray5, tone
+     * 97.1, and novaGray75, tone 10.1) takes the tones the system settings of Android 12-15 draw their background
+     * with: `system_neutral1_50` and `_900`. By its own tone novaGray5 would land between `_10` and `_50`, lighter
+     * than the system.
      */
-    private val BACKGROUND_TONES = mapOf(0xF7F6FB to 95, 0x1D1B1F to 10)
+    private val BACKGROUND_TONES = mapOf(
+        0xF7F6FB to 95,
+        0x1D1B1F to 10,
+        // The private background: XML resources can only take whole tones, so Compose takes the same one, or the
+        // window (status and navigation bars, homepage) and the toolbar get two shades of the same color.
+        0x180E30 to 10,
+        0x20163A to 10,
+        0x281D44 to 20, // the address bar and sheets of the private mode, a step lighter
+    )
 
     /**
      * `surfaceBright` of the Compose color schemes: the cards of the main menu, the tab tray and the homepage.

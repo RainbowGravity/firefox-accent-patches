@@ -57,6 +57,9 @@ private val BRAND_COLOR_NAMES = setOf("ic_launcher_background")
 
 private val logger = Logger.getLogger("AccentColorPatch")
 
+/** The accent of Firefox (novaViolet50): as the accent color, the colors without system colors are the original ones. */
+private const val FIREFOX_PURPLE = "#764EDD"
+
 @Suppress("unused")
 val accentColorPatch = patch(
     name = "Custom accent color",
@@ -82,8 +85,9 @@ val accentColorPatch = patch(
 
     val accentColor by stringOption(
         key = "accentColor",
-        default = "#2F6FE4",
+        default = FIREFOX_PURPLE,
         values = mapOf(
+            "Firefox (original purple)" to FIREFOX_PURPLE,
             "Blue" to "#2F6FE4",
             "Teal" to "#00897B",
             "Green" to "#2E8B3E",
@@ -94,7 +98,8 @@ val accentColorPatch = patch(
         ),
         title = "Accent color",
         description = "The color as #RRGGBB. Its hue and saturation are used; the lightness of every " +
-            "tone of the Firefox palette is kept, so text stays readable in light and dark themes.",
+            "tone of the Firefox palette is kept, so text stays readable in light and dark themes. " +
+            "The default keeps the original colors of Firefox.",
         required = true,
         validator = { parseColorOrNull(it) != null },
     )

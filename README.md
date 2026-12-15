@@ -9,8 +9,8 @@
   **Settings → Customize → Apply system colors** and Firefox restarts with the new colors.
   The **System colors** switch next to it turns this off (applied by the same button).
   The settings are translated into every language Firefox has.
-- **Any color**: on older Android versions, or with system colors turned off, a color of your choice
-  (presets or any `#RRGGBB`). The lightness of every tone of the Firefox palette is kept, so contrast
+- **Any color**: on older Android versions, or with system colors turned off, the original Firefox
+  colors by default, or a color of your choice (presets or any `#RRGGBB`). The lightness of every tone of the Firefox palette is kept, so contrast
   in the light, dark and private themes stays as Firefox designed it.
 
 Restarting closes private tabs, as quitting Firefox does. The colors of Firefox's interface are read once,
@@ -36,7 +36,7 @@ Use a full Firefox APK, for example the official one from
 | Option | Default | Description |
 |---|---|---|
 | `systemColors` | `true` | Android 12+: take the colors from the system palette (Material You), and add the switch and the "Apply system colors" button to Settings → Customize |
-| `accentColor` | `#2F6FE4` | Color for Android < 12 or with system colors off. Presets or any `#RRGGBB` |
+| `accentColor` | `#764EDD` | Color for Android < 12 or with system colors off. The default keeps the original Firefox colors; presets or any `#RRGGBB` |
 | `tintSurfaces` | `true` | Also recolor backgrounds, surfaces, the homepage gradient and the private mode background |
 | `keepPurpleTabGroup` | `true` | Keep the colors of tab groups as they are |
 
