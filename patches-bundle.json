@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-15T09:28:41",
-  "description": "## [1.1.0-dev.5](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.1.0-dev.4...v1.1.0-dev.5) (2026-12-15)\n\n### 🐛 Bug Fixes\n\n* Tint the cards and the onboarding background like the system ([97da63a](https://github.com/RainbowGravity/firefox-accent-patches/commit/97da63a7e3d7ed8a7031cd048cfe2a86b6a89bc4))",
-  "download_url": "https://github.com/RainbowGravity/firefox-accent-patches/releases/download/v1.1.0-dev.5/patches-1.1.0-dev.5.mpp",
+  "created_at": "2026-12-15T10:47:13",
+  "description": "## [1.1.0-dev.6](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.1.0-dev.5...v1.1.0-dev.6) (2026-12-15)\n\n### 🐛 Bug Fixes\n\n* One shade for private browsing, original colors without system colors ([e72ad53](https://github.com/RainbowGravity/firefox-accent-patches/commit/e72ad53c52da33345fbe6562b29085cf0013576a))",
+  "download_url": "https://github.com/RainbowGravity/firefox-accent-patches/releases/download/v1.1.0-dev.6/patches-1.1.0-dev.6.mpp",
   "signature_download_url": "",
-  "version": "1.1.0-dev.5",
+  "version": "1.1.0-dev.6",
   "public_key": "10l5PgkLOv+5X+NeZxIHZfRubg0SzXYZNEK5an0HnW8="
 }
