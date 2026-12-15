@@ -369,7 +369,7 @@ private const val SETTING_VISIBLE = "fxaccent_system_colors_available"
 /** The strings of the palette picker (PaletteActivity), in the order of [PaletteStrings]. */
 private val PALETTE_STRINGS = listOf(
     "fxaccent_palette_title", "fxaccent_palette_summary", "fxaccent_palette_device", "fxaccent_palette_other",
-    "fxaccent_palette_device_subheader", "fxaccent_palette_other_subheader", "fxaccent_palette_strength",
+    "fxaccent_palette_wallpaper", "fxaccent_palette_strength",
     "fxaccent_palette_neutral", "fxaccent_palette_soft", "fxaccent_palette_bright", "fxaccent_palette_bold",
     "fxaccent_palette_apply", "fxaccent_palette_follow_system",
 )

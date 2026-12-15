@@ -49,14 +49,12 @@ public final class PaletteActivity extends Activity {
 
     private static final String STATE_SEED = "seed";
     private static final String STATE_STYLE = "style";
-    private static final String STATE_TAB = "tab";
 
     // The choice: seed -1 and style null for the ones of the system.
     private int seed;
     private String style;
     private int savedSeed;
     private String savedStyle;
-    private int tab;
 
     private int systemSeed;
     private String systemStyle;
@@ -72,17 +70,18 @@ public final class PaletteActivity extends Activity {
     private TextView close;
     private PreviewView preview;
     private LinearLayout panel;
-    private TextView subheader;
+    private TextView sectionName;
     private LinearLayout swatches;
     private TextView strengthTitle;
     private LinearLayout strengths;
-    private LinearLayout tabs;
-    private TextView[] tabViews;
     private LinearLayout followRow;
     private TextView followLabel;
     private ToggleView follow;
     private HorizontalScrollView swatchScroll;
-    private int scrolledTab = -1;
+    private boolean scrolledToPick;
+    // The first view of each section of the row, and its name.
+    private final List<View> sectionStarts = new ArrayList<>();
+    private final List<String> sectionNames = new ArrayList<>();
 
     // region Firefox's theme
 
@@ -129,11 +128,9 @@ public final class PaletteActivity extends Activity {
         savedStyle = FxPalette.pickedStyle(this);
         seed = savedSeed;
         style = savedStyle;
-        tab = presets.isOther(effectiveSeed()) && !presets.isDevice(effectiveSeed()) ? 1 : 0;
         if (state != null) {
             seed = state.getInt(STATE_SEED, seed);
             style = state.getString(STATE_STYLE, style);
-            tab = state.getInt(STATE_TAB, tab);
         }
 
         buildViews();
@@ -146,7 +143,6 @@ public final class PaletteActivity extends Activity {
         super.onSaveInstanceState(state);
         state.putInt(STATE_SEED, seed);
         state.putString(STATE_STYLE, style);
-        state.putInt(STATE_TAB, tab);
     }
 
     // region Choice
@@ -286,12 +282,16 @@ public final class PaletteActivity extends Activity {
         panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(0, dp(20), 0, dp(20));
-        subheader = label(14, false);
-        subheader.setGravity(Gravity.CENTER);
-        subheader.setPadding(dp(24), 0, dp(24), dp(16));
-        panel.addView(subheader);
+        // The name of the section in sight: the colors of the wallpaper, of the devices, or the others.
+        sectionName = label(14, false);
+        sectionName.setGravity(Gravity.CENTER);
+        sectionName.setSingleLine(true);
+        sectionName.setEllipsize(TextUtils.TruncateAt.END);
+        sectionName.setPadding(dp(24), 0, dp(24), dp(12));
+        panel.addView(sectionName);
         HorizontalScrollView scroll = new HorizontalScrollView(this);
         swatchScroll = scroll;
+        scroll.setOnScrollChangeListener((view, x, y, oldX, oldY) -> showSection());
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.setClipToPadding(false);
         scroll.setPadding(dp(16), 0, dp(16), 0);
@@ -328,35 +328,9 @@ public final class PaletteActivity extends Activity {
         panel.addView(followRow);
         LinearLayout.LayoutParams panelParams =
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        panelParams.setMargins(dp(16), 0, dp(16), dp(12));
+        panelParams.setMargins(dp(16), 0, dp(16), dp(16));
         root.addView(panel, panelParams);
 
-        // Tabs.
-        tabs = new LinearLayout(this);
-        tabs.setPadding(dp(6), dp(6), dp(6), dp(6));
-        tabViews = new TextView[2];
-        String[] names = {text("fxaccent_palette_device", "Device colors"), text("fxaccent_palette_other", "Other colors")};
-        for (int i = 0; i < 2; i++) {
-            TextView view = label(16, false);
-            view.setText(names[i]);
-            view.setGravity(Gravity.CENTER);
-            view.setSingleLine(true);
-            view.setEllipsize(TextUtils.TruncateAt.END);
-            view.setPadding(dp(12), 0, dp(12), 0);
-            // Long names (Цвета устройства) shrink rather than being cut.
-            view.setAutoSizeTextTypeUniformWithConfiguration(11, 16, 1, TypedValue.COMPLEX_UNIT_SP);
-            final int index = i;
-            view.setOnClickListener(clicked -> {
-                tab = index;
-                refresh();
-            });
-            tabViews[i] = view;
-            tabs.addView(view, new LinearLayout.LayoutParams(0, dp(48), 1));
-        }
-        LinearLayout.LayoutParams tabsParams =
-                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tabsParams.setMargins(dp(24), 0, dp(24), dp(12));
-        root.addView(tabs, tabsParams);
     }
 
     /** Recolors the screen with the palette picked and updates the selection. */
@@ -385,18 +359,8 @@ public final class PaletteActivity extends Activity {
 
         preview.setColors(colors);
         panel.setBackground(shape(colors.surfaceBright, dp(28)));
-        subheader.setTextColor(colors.onSurfaceVariant);
-        subheader.setText(tab == 0
-                ? text("fxaccent_palette_device_subheader", "Firefox matches the colors of your device")
-                : text("fxaccent_palette_other_subheader", "Choose any color for Firefox"));
+        sectionName.setTextColor(withAlpha(colors.onSurfaceVariant, 0.7f));
         strengthTitle.setTextColor(colors.onSurface);
-        tabs.setBackground(shape(colors.surfaceBright, dp(30)));
-        for (int i = 0; i < tabViews.length; i++) {
-            boolean selected = i == tab;
-            tabViews[i].setTextColor(selected ? colors.onSecondaryContainer : colors.onSurfaceVariant);
-            tabViews[i].setBackground(ripple(shape(selected ? colors.secondaryContainer : Color.TRANSPARENT, dp(24)), colors.onSurface));
-            tabViews[i].setSelected(selected);
-        }
 
         fillSwatches();
         fillStrengths();
@@ -414,10 +378,9 @@ public final class PaletteActivity extends Activity {
             }
         });
 
-        // The picked color in sight, when the row is shown.
-        if (scrolledTab != tab) {
-            scrolledTab = tab;
-            swatchScroll.scrollTo(0, 0);
+        // The picked color in sight, when the screen opens.
+        if (!scrolledToPick) {
+            scrolledToPick = true;
             for (int i = 0; i < swatches.getChildCount(); i++) {
                 View swatch = swatches.getChildAt(i);
                 if (!swatch.isSelected()) continue;
@@ -426,6 +389,33 @@ public final class PaletteActivity extends Activity {
                 break;
             }
         }
+        swatchScroll.post(this::showSection);
+    }
+
+    /**
+     * Names the section in sight. The point looked at goes from the left edge of the row, scrolled to the
+     * start, to its right edge, scrolled to the end, so the last section gets named even when short.
+     */
+    private void showSection() {
+        if (sectionStarts.isEmpty()) {
+            sectionName.setText("");
+            return;
+        }
+        int width = swatchScroll.getWidth() - swatchScroll.getPaddingLeft() - swatchScroll.getPaddingRight();
+        int range = Math.max(0, swatches.getWidth() - width);
+        int x = swatchScroll.getScrollX();
+        float progress = range == 0 ? 0 : Math.min(1f, x / (float) range);
+        int probe = x + Math.round(progress * width);
+        int section = 0;
+        for (int i = 1; i < sectionStarts.size(); i++) {
+            View start = sectionStarts.get(i);
+            if (start != null && start.getLeft() <= probe) section = i;
+        }
+        String name = sectionNames.get(section);
+        if (name.contentEquals(sectionName.getText())) return;
+        sectionName.setText(name);
+        sectionName.setAlpha(0f);
+        sectionName.animate().alpha(1f).setDuration(150).start();
     }
 
     private void fillSwatches() {
@@ -433,19 +423,31 @@ public final class PaletteActivity extends Activity {
         String strength = isStrength(effectiveStyle()) ? effectiveStyle() : Palette.TONAL_SPOT;
         // Following the system, its color is the one shown picked.
         int picked = effectiveSeed();
-        if (tab == 0) {
-            // The colors of the wallpaper, then the colors of the devices, like the picker of the system.
+        sectionStarts.clear();
+        sectionNames.clear();
+        // One row, like the picker of the system: the colors of the wallpaper, of the devices, then the others.
+        if (!wallpaperSeeds.isEmpty()) {
+            section(text("fxaccent_palette_wallpaper", "Wallpaper colors"));
             for (int wallpaperSeed : wallpaperSeeds) {
                 String shown = picked == wallpaperSeed ? effectiveStyle() : strength;
                 SwatchView view = swatch(swatchOf(wallpaperSeed, shown), picked == wallpaperSeed);
                 view.setContentDescription(String.format("#%06X", wallpaperSeed));
                 view.setOnClickListener(clicked -> pickSeed(wallpaperSeed, null));
             }
-            if (!wallpaperSeeds.isEmpty() && !presets.device.isEmpty()) divider();
-            presetSwatches(presets.device, picked);
-        } else {
-            presetSwatches(presets.other, picked);
         }
+        if (!presets.device.isEmpty()) {
+            section(text("fxaccent_palette_device", "Device colors"));
+            presetSwatches(presets.device, picked);
+        }
+        section(text("fxaccent_palette_other", "Other colors"));
+        presetSwatches(presets.other, picked);
+    }
+
+    /** Starts a section of the row: a line after the one before, and its name for the header. */
+    private void section(String name) {
+        if (swatches.getChildCount() > 0) divider();
+        sectionNames.add(name);
+        sectionStarts.add(null);
     }
 
     private void presetSwatches(List<Presets.Preset> list, int picked) {
@@ -463,11 +465,11 @@ public final class PaletteActivity extends Activity {
         return split ? Swatch.split(seed, style, sdk) : Swatch.solid(seed, style, sdk);
     }
 
-    /** The line between the colors of the wallpaper and the ones of the devices. */
+    /** The line between two sections. */
     private void divider() {
         View line = new View(this);
         line.setBackground(shape(colors.outlineVariant, dp(1)));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(2), dp(32));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(2), dp(24));
         params.gravity = Gravity.CENTER_VERTICAL;
         params.setMargins(dp(8), 0, dp(8), 0);
         swatches.addView(line, params);
@@ -477,9 +479,11 @@ public final class PaletteActivity extends Activity {
         SwatchView view = new SwatchView(this);
         view.set(swatch, selected, colors.primary);
         view.setSelected(selected);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(64), dp(64));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(44), dp(44));
         params.setMargins(dp(4), 0, dp(4), 0);
         swatches.addView(view, params);
+        int last = sectionStarts.size() - 1;
+        if (last >= 0 && sectionStarts.get(last) == null) sectionStarts.set(last, view);
         return view;
     }
 
@@ -656,12 +660,17 @@ public final class PaletteActivity extends Activity {
             }
             paint.setStyle(Paint.Style.FILL);
             oval.set(cx - radius, cy - radius, cx + radius, cy + radius);
+            // A whole circle under the parts, so no seam shows between parts of one color.
             paint.setColor(swatch.top);
-            canvas.drawArc(oval, 180, 180, true, paint);
-            paint.setColor(swatch.bottomEnd);
-            canvas.drawArc(oval, 0, 90, true, paint);
-            paint.setColor(swatch.bottomStart);
-            canvas.drawArc(oval, 90, 90, true, paint);
+            canvas.drawCircle(cx, cy, radius, paint);
+            if (swatch.bottomStart != swatch.top || swatch.bottomEnd != swatch.top) {
+                paint.setColor(swatch.bottomStart);
+                canvas.drawArc(oval, 0, 180, true, paint);
+                if (swatch.bottomEnd != swatch.bottomStart) {
+                    paint.setColor(swatch.bottomEnd);
+                    canvas.drawArc(oval, 0, 90, true, paint);
+                }
+            }
         }
     }
 
