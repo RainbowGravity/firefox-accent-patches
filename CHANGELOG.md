@@ -1,3 +1,13 @@
+## [1.2.0-dev.4](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.2.0-dev.3...v1.2.0-dev.4) (2026-12-15)
+
+### ✨ New Features
+
+* Show all the colors of the picker in one row with sections ([46867e2](https://github.com/RainbowGravity/firefox-accent-patches/commit/46867e2e059d816a3f0427f74e9701d0479060bd))
+
+### 🐛 Bug Fixes
+
+* Name the section of the colors on opening, and as soon as it comes in sight ([8188bf4](https://github.com/RainbowGravity/firefox-accent-patches/commit/8188bf4d5c71846304133b03e85812bb12c81628))
+
 ## [1.2.0-dev.3](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.2.0-dev.2...v1.2.0-dev.3) (2026-12-15)
 
 ### ✨ New Features
