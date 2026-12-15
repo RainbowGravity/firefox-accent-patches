@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.1.0-dev.5",
+  "version": "1.1.0-dev.6",
   "patches": [
     {
       "name": "Custom accent color",
@@ -47,11 +47,12 @@
         {
           "key": "accentColor",
           "title": "Accent color",
-          "description": "The color as #RRGGBB. Its hue and saturation are used; the lightness of every tone of the Firefox palette is kept, so text stays readable in light and dark themes.",
+          "description": "The color as #RRGGBB. Its hue and saturation are used; the lightness of every tone of the Firefox palette is kept, so text stays readable in light and dark themes. The default keeps the original colors of Firefox.",
           "required": true,
           "type": "kotlin.String",
-          "default": "#2F6FE4",
+          "default": "#764EDD",
           "values": {
+            "Firefox (original purple)": "#764EDD",
             "Blue": "#2F6FE4",
             "Teal": "#00897B",
             "Green": "#2E8B3E",

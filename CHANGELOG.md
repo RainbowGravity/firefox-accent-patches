@@ -1,3 +1,9 @@
+## [1.1.0-dev.6](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.1.0-dev.5...v1.1.0-dev.6) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* One shade for private browsing, original colors without system colors ([e72ad53](https://github.com/RainbowGravity/firefox-accent-patches/commit/e72ad53c52da33345fbe6562b29085cf0013576a))
+
 ## [1.1.0-dev.5](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.1.0-dev.4...v1.1.0-dev.5) (2026-12-15)
 
 ### 🐛 Bug Fixes
