@@ -1,3 +1,9 @@
+## [1.1.0-dev.5](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.1.0-dev.4...v1.1.0-dev.5) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* Tint the cards and the onboarding background like the system ([97da63a](https://github.com/RainbowGravity/firefox-accent-patches/commit/97da63a7e3d7ed8a7031cd048cfe2a86b6a89bc4))
+
 ## [1.1.0-dev.4](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.1.0-dev.3...v1.1.0-dev.4) (2026-12-15)
 
 ### 🐛 Bug Fixes
