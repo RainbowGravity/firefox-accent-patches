@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-15T00:00:47",
-  "description": "## [1.1.0-dev.3](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.1.0-dev.2...v1.1.0-dev.3) (2026-12-15)\n\n### 🐛 Bug Fixes\n\n* Take the backgrounds from the neutral system palette ([6d5e137](https://github.com/RainbowGravity/firefox-accent-patches/commit/6d5e1379560f9c3d3bb231b80b0e483bc4ba577e))",
-  "download_url": "https://github.com/RainbowGravity/firefox-accent-patches/releases/download/v1.1.0-dev.3/patches-1.1.0-dev.3.mpp",
+  "created_at": "2026-12-15T08:29:28",
+  "description": "## [1.1.0-dev.4](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.1.0-dev.3...v1.1.0-dev.4) (2026-12-15)\n\n### 🐛 Bug Fixes\n\n* Match the system backgrounds and the accent of the menu dot ([c4b91cb](https://github.com/RainbowGravity/firefox-accent-patches/commit/c4b91cbeea7927a10f240162d49bbf0166cb9bbd))",
+  "download_url": "https://github.com/RainbowGravity/firefox-accent-patches/releases/download/v1.1.0-dev.4/patches-1.1.0-dev.4.mpp",
   "signature_download_url": "",
-  "version": "1.1.0-dev.3",
+  "version": "1.1.0-dev.4",
   "public_key": "10l5PgkLOv+5X+NeZxIHZfRubg0SzXYZNEK5an0HnW8="
 }
