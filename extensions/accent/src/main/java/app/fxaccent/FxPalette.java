@@ -31,7 +31,7 @@ import org.json.JSONObject;
  * Compose colors read. Read once per process, like the system colors: a new choice applies after a restart.
  */
 public final class FxPalette {
-    private static final String TAG = "FxAccent";
+    static final String TAG = "FxAccent";
 
     /** The seed color picked, as 0xRRGGBB. None: the one of the system. */
     public static final String SEED_KEY = "pref_key_fxaccent_palette_seed";

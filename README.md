@@ -11,8 +11,10 @@
   The **Material You colors** switch next to it turns this off (applied by the same button).
   When the system colors change while Firefox runs, a popup offers the same restart.
 - **Palette picker**: **Settings → Customize → Colors** picks another palette for Firefox alone, like the
-  color picker of Android 17: **Device colors** (the colors of the wallpaper) or **Other colors** (the
-  presets of Android), and the **color strength** (neutral, soft, bright, bold). **Follow system**, on
+  color picker of Android 17: **Device colors** (two colors of the wallpaper, then the colors of the
+  devices) or **Other colors**, and the **color strength** (neutral, soft, bright, bold). The preset colors
+  are read from the system, the ones its own picker shows (on Pixel devices); other devices get the
+  presets of Android. **Follow system**, on
   by default, keeps the palette of the system; picking a color or a strength turns it off.
   Its colors are generated the way Android generates the system ones (Material Color Utilities, with the
   color spec of the Android version), and the screen previews them before **Apply** restarts Firefox.

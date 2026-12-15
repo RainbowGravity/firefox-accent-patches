@@ -40,18 +40,6 @@ import java.util.List;
  */
 public final class PaletteActivity extends Activity {
 
-    /** The presets of "Other colors" in Android 17: seed color and style. */
-    private static final int[] PRESET_SEEDS = {
-        0x333333, 0xFFB2B5, 0xFFB868, 0xA66800, 0xE9C44A, 0xBAF293, 0x0A8758, 0x96CBFF, 0x1A73E8,
-        0xCBBFFF, 0x746BC1, 0xF5ACFB, 0xFFEEB2, 0xCCEE99, 0xB1EBFF, 0xEBDCFF, 0xFFD8EB,
-    };
-    private static final String[] PRESET_STYLES = {
-        Palette.MONOCHROMATIC, Palette.RAINBOW, Palette.RAINBOW, Palette.TONAL_SPOT, Palette.RAINBOW,
-        Palette.RAINBOW, Palette.TONAL_SPOT, Palette.RAINBOW, Palette.TONAL_SPOT, Palette.RAINBOW,
-        Palette.TONAL_SPOT, Palette.RAINBOW, Palette.FRUIT_SALAD, Palette.FRUIT_SALAD, Palette.FRUIT_SALAD,
-        Palette.FRUIT_SALAD, Palette.FRUIT_SALAD,
-    };
-
     /** The color strengths, from the least to the most colorful, and the names of their labels. */
     private static final String[] STRENGTHS = {Palette.SPRITZ, Palette.TONAL_SPOT, Palette.VIBRANT, Palette.EXPRESSIVE};
     private static final String[] STRENGTH_LABELS = {
@@ -73,6 +61,7 @@ public final class PaletteActivity extends Activity {
     private int systemSeed;
     private String systemStyle;
     private List<Integer> wallpaperSeeds;
+    private Presets presets;
     private boolean dark;
     private int sdk;
 
@@ -130,13 +119,17 @@ public final class PaletteActivity extends Activity {
         systemSeed = FxPalette.systemSeed(this);
         systemStyle = FxPalette.systemStyle(this);
         wallpaperSeeds = new ArrayList<>();
-        for (int wallpaperSeed : FxPalette.wallpaperSeeds(this, false)) wallpaperSeeds.add(wallpaperSeed);
+        // Two colors of the wallpaper, like the picker of the system.
+        for (int wallpaperSeed : FxPalette.wallpaperSeeds(this, false)) {
+            if (wallpaperSeeds.size() < 2) wallpaperSeeds.add(wallpaperSeed);
+        }
+        presets = Presets.load(this);
 
         savedSeed = FxPalette.pickedSeed(this);
         savedStyle = FxPalette.pickedStyle(this);
         seed = savedSeed;
         style = savedStyle;
-        tab = presetIndex(effectiveSeed()) >= 0 ? 1 : 0;
+        tab = presets.isOther(effectiveSeed()) && !presets.isDevice(effectiveSeed()) ? 1 : 0;
         if (state != null) {
             seed = state.getInt(STATE_SEED, seed);
             style = state.getString(STATE_STYLE, style);
@@ -169,11 +162,6 @@ public final class PaletteActivity extends Activity {
     private static boolean isStrength(String style) {
         for (String strength : STRENGTHS) if (strength.equals(style)) return true;
         return false;
-    }
-
-    private static int presetIndex(int seed) {
-        for (int i = 0; i < PRESET_SEEDS.length; i++) if (PRESET_SEEDS[i] == seed) return i;
-        return -1;
     }
 
     /** The palette of the system, followed as it changes: no seed and no style of its own. */
@@ -446,24 +434,43 @@ public final class PaletteActivity extends Activity {
         // Following the system, its color is the one shown picked.
         int picked = effectiveSeed();
         if (tab == 0) {
+            // The colors of the wallpaper, then the colors of the devices, like the picker of the system.
             for (int wallpaperSeed : wallpaperSeeds) {
-                SwatchView view = swatch(Swatch.split(wallpaperSeed, strength, sdk), picked == wallpaperSeed);
+                String shown = picked == wallpaperSeed ? effectiveStyle() : strength;
+                SwatchView view = swatch(swatchOf(wallpaperSeed, shown), picked == wallpaperSeed);
                 view.setContentDescription(String.format("#%06X", wallpaperSeed));
                 view.setOnClickListener(clicked -> pickSeed(wallpaperSeed, null));
             }
+            if (!wallpaperSeeds.isEmpty() && !presets.device.isEmpty()) divider();
+            presetSwatches(presets.device, picked);
         } else {
-            for (int i = 0; i < PRESET_SEEDS.length; i++) {
-                int presetSeed = PRESET_SEEDS[i];
-                String presetStyle = PRESET_STYLES[i];
-                // The picked one shows the palette Apply gives, in the strength picked for it.
-                String shown = picked == presetSeed ? effectiveStyle() : presetStyle;
-                boolean split = Palette.MONOCHROMATIC.equals(shown) || Palette.FRUIT_SALAD.equals(shown);
-                Swatch colors = split ? Swatch.split(presetSeed, shown, sdk) : Swatch.solid(presetSeed, shown, sdk);
-                SwatchView view = swatch(colors, picked == presetSeed);
-                view.setContentDescription(String.format("#%06X", presetSeed));
-                view.setOnClickListener(clicked -> pickSeed(presetSeed, presetStyle));
-            }
+            presetSwatches(presets.other, picked);
         }
+    }
+
+    private void presetSwatches(List<Presets.Preset> list, int picked) {
+        for (Presets.Preset preset : list) {
+            // The picked one shows the palette Apply gives, in the strength picked for it.
+            String shown = picked == preset.seed ? effectiveStyle() : preset.style;
+            SwatchView view = swatch(swatchOf(preset.seed, shown), picked == preset.seed);
+            view.setContentDescription(String.format("#%06X", preset.seed));
+            view.setOnClickListener(clicked -> pickSeed(preset.seed, preset.style));
+        }
+    }
+
+    private Swatch swatchOf(int seed, String style) {
+        boolean split = Palette.MONOCHROMATIC.equals(style) || Palette.FRUIT_SALAD.equals(style);
+        return split ? Swatch.split(seed, style, sdk) : Swatch.solid(seed, style, sdk);
+    }
+
+    /** The line between the colors of the wallpaper and the ones of the devices. */
+    private void divider() {
+        View line = new View(this);
+        line.setBackground(shape(colors.outlineVariant, dp(1)));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(2), dp(32));
+        params.gravity = Gravity.CENTER_VERTICAL;
+        params.setMargins(dp(8), 0, dp(8), 0);
+        swatches.addView(line, params);
     }
 
     private SwatchView swatch(Swatch swatch, boolean selected) {
