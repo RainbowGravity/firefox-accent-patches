@@ -1,3 +1,9 @@
+## [1.2.0-dev.5](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.2.0-dev.4...v1.2.0-dev.5) (2026-12-15)
+
+### ✨ New Features
+
+* Bring the name of each section of the colors in with its line ([a27909a](https://github.com/RainbowGravity/firefox-accent-patches/commit/a27909a1743683f21181d008ea73f3505351684e))
+
 ## [1.2.0-dev.4](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.2.0-dev.3...v1.2.0-dev.4) (2026-12-15)
 
 ### ✨ New Features
