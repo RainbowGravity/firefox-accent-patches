@@ -120,13 +120,22 @@ val accentColorPatch = patch(
         val useSystemColors = systemColors != false
         val tint = tintSurfaces != false
         // The neutral grays only change with system colors: their static color is the original one.
-        val remapper = ColorRemapper(seed and 0xFFFFFF, tint, includeNeutrals = tint && useSystemColors)
+        val remapper = ColorRemapper(
+            seed and 0xFFFFFF,
+            tint,
+            includeNeutrals = tint && useSystemColors,
+            includeInformation = useSystemColors,
+        )
         logger.info { "Accent color ${formatColor(seed)}, palette mapping:\n${remapper.describe()}" }
 
         val systemColorEntries = recolorResources(remapper, useSystemColors)
 
         val (novaFields, host) = recolorCompose(remapper, useSystemColors)
-        if (keepPurpleTabGroup != false) restoreTabGroupColors(novaFields)
+        // The blue tab group reads the information blues of NovaColors: it always stays blue.
+        restoreTabGroupColors(
+            if (keepPurpleTabGroup != false) novaFields
+            else novaFields.filterValues { ((it ushr 32).toInt() and 0xFFFFFF) in PurplePalette.INFORMATION },
+        )
 
         if (useSystemColors) {
             addSystemColorTable(systemColorEntries)
@@ -206,6 +215,19 @@ private fun recolorResources(remapper: ColorRemapper, useSystemColors: Boolean):
                             name,
                             SystemColors.resourceId(palette, argb),
                         )
+                    }
+                    // On Android 16+ backgrounds take the Material surface token instead: a more specific
+                    // configuration, which the loader prefers there.
+                    val token = SystemColors.surfaceTokenId(argb)?.takeIf { palette == SystemColors.Palette.NEUTRAL }
+                    if (token != null) {
+                        configs.forEach { config ->
+                            systemColorEntries += SystemColorTable.Entry(
+                                config.copy(sdk = maxOf(config.sdk, SystemColors.SURFACE_TOKENS_SDK)),
+                                entry,
+                                name,
+                                token,
+                            )
+                        }
                     }
                 }
             }

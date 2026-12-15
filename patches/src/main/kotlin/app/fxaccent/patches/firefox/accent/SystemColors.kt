@@ -16,7 +16,8 @@ import kotlin.math.roundToInt
  * accent purples to `system_accent1_*`, and the grays and tinted grays of backgrounds, surfaces and text
  * to `system_neutral1_*`, the neutral palette the system settings take their backgrounds from (the surface
  * colors of Material 3). The secondary palette `system_accent2_*` is not used: in the vibrant and expressive
- * styles it has another hue than the backgrounds of the system.
+ * styles it has another hue than the backgrounds of the system. On Android 16+ the background grays take the
+ * Material surface tokens instead (`system_surface_container_*`, see [surfaceTokenId]), like the system settings.
  *
  * Whether system colors are used is decided at runtime by [RuntimeExtension.CLASS], from the setting
  * added to Settings > Customize.
@@ -43,7 +44,7 @@ internal object SystemColors {
     }
 
     fun paletteOf(argb: Int): Palette? = when (argb and 0xFFFFFF) {
-        in PurplePalette.ACCENT -> Palette.ACCENT
+        in PurplePalette.ACCENT, in PurplePalette.INFORMATION -> Palette.ACCENT
         in PurplePalette.SURFACES, in PurplePalette.TINTED, in PurplePalette.NEUTRALS -> Palette.NEUTRAL
         else -> null
     }
@@ -52,24 +53,74 @@ internal object SystemColors {
     private const val COLOR_ID_BASE = 0x01060000
 
     /**
+     * Material surface tokens (Android 14+, used from [SURFACE_TOKENS_SDK]) for the backgrounds of Firefox, by the role the gray has
+     * in its color scheme (AcornColors.kt): the system settings draw their background with
+     * `system_surface_container_*`. These tokens are computed by the system at their own tones and chroma, not
+     * taken from `system_neutral1_*`, so the backgrounds only match the system ones with them.
+     * Values: the low 16 bits of the android.R.color ids (frameworks/base/core/res/res/values/public-final.xml).
+     */
+    private val SURFACE_TOKENS = mapOf(
+        // Light theme
+        0xFCFBFF to 0x006e, // novaGray0: surfaceContainerLow -> system_surface_container_low_light
+        0xF7F6FB to 0x0070, // novaGray5: background, surface, surfaceContainer -> system_surface_container_light
+        0xEFEDF2 to 0x0071, // novaGray10: surfaceContainerHigh -> system_surface_container_high_light
+        0xE3E2E7 to 0x0072, // novaGray15: surfaceContainerHighest -> system_surface_container_highest_light
+        // Dark theme
+        0x171519 to 0x0099, // novaGray80: surfaceContainerLow -> system_surface_container_low_dark
+        0x1D1B1F to 0x009b, // novaGray75: background, surface, surfaceContainer -> system_surface_container_dark
+        0x252428 to 0x009c, // novaGray70: surfaceContainerHigh -> system_surface_container_high_dark
+        0x312F33 to 0x009d, // novaGray65: surfaceContainerHighest -> system_surface_container_highest_dark
+        // Homepage gradient, start and end: the background of the system, a bit lighter at the end
+        0xF7EAE8 to 0x0070, // -> system_surface_container_light
+        0xF8F3F4 to 0x006e, // -> system_surface_container_low_light
+        0x0A1A3B to 0x009b, // -> system_surface_container_dark
+        0x293564 to 0x009e, // -> system_surface_bright_dark
+    )
+
+    /**
+     * The background of Firefox (novaGray5, tone 97.1, and novaGray75, tone 10.1) pinned to the tones the system
+     * settings of Android 12-15 draw their background with: `system_neutral1_50` and `_900`. By its own tone
+     * novaGray5 would land between `_10` and `_50`, lighter than the system.
+     */
+    private val BACKGROUND_TONES = mapOf(0xF7F6FB to 95, 0x1D1B1F to 10)
+
+    /**
+     * The first Android version where the surface tokens are used: 16 (API 36). The tokens exist since
+     * Android 14 (API 34), but the system settings of Android 14 and 15 still draw their background with
+     * `system_neutral1_50` / `_900` ([BACKGROUND_TONES]). Android 16 moved them to
+     * `system_surface_container_*` (Material 3 Expressive).
+     */
+    const val SURFACE_TOKENS_SDK = 36
+
+    /** The id (android.R.color) of the Material surface token for [argb], if it has one. */
+    fun surfaceTokenId(argb: Int): Int? = SURFACE_TOKENS[argb and 0xFFFFFF]?.let { COLOR_ID_BASE + it }
+
+    /**
      * The key of the exact tone of [argb] in [palette], for `fxDynamicColor`: the low byte of the id of the
      * lighter system tone next to it (bits 0-7), of the darker one (bits 8-15), and the weight of the darker
      * one, 0..255 (bits 16-23). The palettes only have 13 tones, so the tones of Firefox in between them,
      * such as the dark grays of backgrounds and surfaces, are mixed from the two closest.
+     *
+     * Bits 24-31: the low byte of the id of the surface token ([surfaceTokenId]) to use instead from
+     * [SURFACE_TOKENS_SDK], or 0.
      */
     fun dynamicKey(palette: Palette, argb: Int): Int {
-        val tone = lStar(argb).coerceIn(0.0, 100.0)
+        val tone = (if (palette == Palette.NEUTRAL) BACKGROUND_TONES[argb and 0xFFFFFF]?.toDouble() else null)
+            ?: lStar(argb).coerceIn(0.0, 100.0)
         // TONES is descending: find TONES[i] >= tone >= TONES[i + 1].
         val i = (0 until TONES.size - 1).firstOrNull { tone >= TONES[it + 1] } ?: (TONES.size - 2)
         val weight = ((TONES[i] - tone) / (TONES[i] - TONES[i + 1]) * 255).roundToInt().coerceIn(0, 255)
 
         val lighter = palette.firstId - COLOR_ID_BASE + i
         val darker = lighter + 1
-        return when (weight) {
+        val toneKey = when (weight) {
             0 -> lighter or (lighter shl 8)
             255 -> darker or (darker shl 8)
             else -> lighter or (darker shl 8) or (weight shl 16)
         }
+        val token = surfaceTokenId(argb)?.takeIf { palette == Palette.NEUTRAL }?.minus(COLOR_ID_BASE) ?: 0
+        check(token in 0..0xFF) { "A surface token id does not fit in the key" }
+        return toneKey or (token shl 24)
     }
 
     /** The XML reference to the system color with the tone closest to [argb]. */
@@ -80,7 +131,7 @@ internal object SystemColors {
     fun resourceId(palette: Palette, argb: Int) = palette.firstId + toneIndex(argb)
 
     private fun toneIndex(argb: Int): Int {
-        val tone = lStar(argb)
+        val tone = BACKGROUND_TONES[argb and 0xFFFFFF]?.toDouble() ?: lStar(argb)
         return TONES.indices.minBy { abs(TONES[it] - tone) }
     }
 
@@ -103,8 +154,8 @@ internal object SystemColors {
      * - `fxSystemColor(I)I`: the system color of a framework color id, or 0 below Android 12, when system
      *   colors are turned off in the settings, or if it cannot be read. System colors are opaque, so 0 is
      *   never a valid color.
-     * - `fxDynamicColor(II)I`: (key of [dynamicKey], fallback ARGB) -> the system color of that tone with
-     *   the alpha of the fallback, or the fallback.
+     * - `fxDynamicColor(II)I`: (key of [dynamicKey], fallback ARGB) -> the system color of that tone (or of
+     *   its surface token on Android 16+) with the alpha of the fallback, or the fallback.
      * - `fxDynamicColor(J)J`: the same for a long with the key in the high 32 bits and the fallback
      *   ARGB in the low 32 bits, as patched into `Color(0xAARRGGBB)` literals. Returns 0x00000000AARRGGBB.
      *
@@ -169,6 +220,16 @@ internal object SystemColors {
             parameters = listOf("I", "I"),
             smali = """
                 const/high16 v8, 0x1060000
+                ushr-int/lit8 v0, p0, 0x18
+                if-eqz v0, :tone
+                sget v1, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+                const/16 v2, $SURFACE_TOKENS_SDK
+                if-lt v1, v2, :tone
+                add-int/2addr v0, v8
+                invoke-static { v0 }, $type->fxSystemColor(I)I
+                move-result v1
+                if-nez v1, :combine
+                :tone
                 and-int/lit16 v0, p0, 0xff
                 add-int/2addr v0, v8
                 invoke-static { v0 }, $type->fxSystemColor(I)I

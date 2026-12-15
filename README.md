@@ -4,7 +4,8 @@
 
 - **Material You**: on Android 12+ the accent, backgrounds, surfaces, the homepage and the page loading
   background follow the system palette (wallpaper colors or the colors picked in the system settings),
-  like the system settings do. No re-patching after a wallpaper change: tap
+  like the system settings do: backgrounds take the same tones as the system settings (the Material
+  surface colors on Android 16+), and the menu notification dot takes the accent. No re-patching after a wallpaper change: tap
   **Settings → Customize → Apply system colors** and Firefox restarts with the new colors.
   The **System colors** switch next to it turns this off (applied by the same button).
   The settings are translated into every language Firefox has.

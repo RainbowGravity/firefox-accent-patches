@@ -12,8 +12,15 @@ package app.fxaccent.patches.firefox.accent
  * @param includeSurfaces Whether to also recolor the violet-tinted grays.
  * @param includeNeutrals Whether to also match the neutral grays. They keep their color here,
  *                        and are only replaced by system colors.
+ * @param includeInformation Whether to also match the blue information colors, kept as they are like the
+ *                           neutral grays.
  */
-internal class ColorRemapper(seed: Int, includeSurfaces: Boolean, includeNeutrals: Boolean = false) {
+internal class ColorRemapper(
+    seed: Int,
+    includeSurfaces: Boolean,
+    includeNeutrals: Boolean = false,
+    includeInformation: Boolean = false,
+) {
 
     private val mapping: Map<Int, Int>
 
@@ -36,7 +43,8 @@ internal class ColorRemapper(seed: Int, includeSurfaces: Boolean, includeNeutral
         mapping = colors.associateWith { rgb -> recolor(rgb, (OkLch.fromRgb(rgb).h + hueShift).mod(360.0)) } +
             // Not violet: rotating their hue would not land on the chosen one, so they take it as it is.
             (if (includeSurfaces) PurplePalette.TINTED.associateWith { rgb -> recolor(rgb, chosen.h) } else emptyMap()) +
-            (if (includeNeutrals) PurplePalette.NEUTRALS.associateWith { it } else emptyMap())
+            (if (includeNeutrals) PurplePalette.NEUTRALS.associateWith { it } else emptyMap()) +
+            (if (includeInformation) PurplePalette.INFORMATION.associateWith { it } else emptyMap())
     }
 
     /** The recolored color for [argb] with its alpha kept, or null if it is not a purple of Firefox. */

@@ -70,4 +70,11 @@ internal object PurplePalette {
         0x67666A, 0x515054, 0x3F3E42, 0x312F33, 0x252428,
         0x1D1B1F, 0x171519, 0x131215, 0x121114,
     )
+
+    /**
+     * The "information" blue of AcornColors (novaBlue50 in the light theme, novaBlue30 in the dark and private
+     * themes): the notification dot of the main menu button and the badges of menu items.
+     * Only replaced by the system accent palette (Android 12+); without system colors it stays blue.
+     */
+    val INFORMATION = setOf(0x455FE7, 0x70ABFF)
 }
