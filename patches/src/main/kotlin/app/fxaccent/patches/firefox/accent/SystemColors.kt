@@ -211,6 +211,12 @@ internal object SystemColors {
                 invoke-static { }, ${RuntimeExtension.ENABLED}
                 move-result v0
                 if-eqz v0, :unavailable
+                # The palette picked in Settings, if there is one.
+                invoke-static { p0 }, ${RuntimeExtension.PALETTE_COLOR}
+                move-result v0
+                if-eqz v0, :system_palette
+                return v0
+                :system_palette
                 const-string v0, "android.app.ActivityThread"
                 invoke-static { v0 }, Ljava/lang/Class;->forName(Ljava/lang/String;)Ljava/lang/Class;
                 move-result-object v0

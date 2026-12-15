@@ -29,6 +29,10 @@ import java.io.StringReader
  *   activity resumes with other ones (a palette change recreates it), `app.fxaccent.FxPrompt` shows
  *   Firefox's snackbar "System colors changed / Restart", once per change.
  *
+ * The palette picked in Settings > Customize > Colors, if any, is the Java part (extensions/accent):
+ * `app.fxaccent.FxPalette` writes its colors into the copy of the table and gives them to `fxSystemColor`
+ * (the Compose colors), and `app.fxaccent.PaletteActivity` is the picker.
+ *
  * `app.fxaccent.RestartActivity`, in its own process: stops the processes of Firefox and starts it again,
  * the way ProcessPhoenix does. Started by the "Apply system colors" button: the colors of the Compose UI
  * are read once, when Firefox starts, so a new setting or system palette applies after a restart.
@@ -45,6 +49,11 @@ internal object RuntimeExtension {
     const val TABLE_ASSET = "fxaccent/system-colors.arsc"
 
     const val RESTART_ACTIVITY = "app.fxaccent.RestartActivity"
+
+    /** The Java part (extensions/accent): the palette picked in Settings > Customize > Colors. */
+    const val PALETTE_CLASS = "Lapp/fxaccent/FxPalette;"
+    const val PALETTE_COLOR = "$PALETTE_CLASS->color(I)I"
+    const val PALETTE_ACTIVITY = "app.fxaccent.PaletteActivity"
 
     /** Names of the strings of the popup offering a restart after the system colors change. */
     const val PROMPT_MESSAGE = "fxaccent_palette_changed"
@@ -104,6 +113,10 @@ internal object RuntimeExtension {
             if-eq v1, v2, :done
             # While the system swaps its color overlays, the colors can briefly be neither the old nor
             # the new ones: check again a moment later, and show the popup only for colors that stay.
+            # A palette picked in Settings with its own seed color does not change with the system.
+            invoke-static { }, $PALETTE_CLASS->followsSystem()Z
+            move-result v2
+            if-eqz v2, :done
             iget v2, p0, Lapp/fxaccent/FxPrompt;->pending:I
             if-eq v1, v2, :settled
             iput v1, p0, Lapp/fxaccent/FxPrompt;->pending:I
@@ -480,31 +493,12 @@ internal object RuntimeExtension {
 
         .method private static createLoader(Landroid/content/Context;)Landroid/content/res/loader/ResourcesLoader;
             .registers 7
-            # ResourcesProvider.loadFromTable needs a file, and assets are compressed: copy it out.
-            new-instance v0, Ljava/io/File;
-            invoke-virtual { p0 }, Landroid/content/Context;->getCodeCacheDir()Ljava/io/File;
-            move-result-object v1
+            # ResourcesProvider.loadFromTable needs a file, and assets are compressed: copied out, with the
+            # colors of the palette picked in Settings if there is one.
+            const-string v1, "$TABLE_ASSET"
             const-string v2, "fxaccent-system-colors.arsc"
-            invoke-direct { v0, v1, v2 }, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
-            invoke-virtual { p0 }, Landroid/content/Context;->getAssets()Landroid/content/res/AssetManager;
-            move-result-object v1
-            const-string v2, "$TABLE_ASSET"
-            invoke-virtual { v1, v2 }, Landroid/content/res/AssetManager;->open(Ljava/lang/String;)Ljava/io/InputStream;
-            move-result-object v1
-            new-instance v2, Ljava/io/FileOutputStream;
-            invoke-direct { v2, v0 }, Ljava/io/FileOutputStream;-><init>(Ljava/io/File;)V
-            const/16 v3, 0x2000
-            new-array v3, v3, [B
-            :copy
-            invoke-virtual { v1, v3 }, Ljava/io/InputStream;->read([B)I
-            move-result v4
-            if-lez v4, :copied
-            const/4 v5, 0x0
-            invoke-virtual { v2, v3, v5, v4 }, Ljava/io/OutputStream;->write([BII)V
-            goto :copy
-            :copied
-            invoke-virtual { v2 }, Ljava/io/OutputStream;->close()V
-            invoke-virtual { v1 }, Ljava/io/InputStream;->close()V
+            invoke-static { p0, v1, v2 }, $PALETTE_CLASS->table(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Ljava/io/File;
+            move-result-object v0
             # MODE_READ_ONLY
             const/high16 v1, 0x10000000
             invoke-static { v0, v1 }, Landroid/os/ParcelFileDescriptor;->open(Ljava/io/File;I)Landroid/os/ParcelFileDescriptor;

@@ -10,7 +10,12 @@
   **Settings → Customize → Apply system colors** and Firefox restarts with the new colors.
   The **System colors** switch next to it turns this off (applied by the same button).
   When the system colors change while Firefox runs, a popup offers the same restart.
-  The settings are translated into every language Firefox has.
+- **Palette picker**: **Settings → Customize → Colors** picks another palette for Firefox alone, like the
+  color picker of Android 17: **Device colors** (the system palette, or a color of the wallpaper) or
+  **Other colors** (the presets of Android), and the **color strength** (neutral, soft, bright, bold).
+  Its colors are generated the way Android generates the system ones (Material Color Utilities, with the
+  color spec of the Android version), and the screen previews them before **Apply** restarts Firefox.
+- The settings are translated into every language Firefox has.
 - **Any color**: on older Android versions, or with system colors turned off, the original Firefox
   colors by default, or a color of your choice (presets or any `#RRGGBB`). The lightness of every tone
   of the Firefox palette is kept, so contrast in the light, dark and private themes stays as Firefox
@@ -56,7 +61,7 @@ Use a full Firefox APK, for example the official one from
 ## 🧑‍💻 Development
 
 - Build the patches file: `./gradlew buildAndroid` → `patches/build/libs/patches-*.mpp`
-  (JDK 21 required).
+  (JDK 21 and the Android SDK, for the Java extension in `extensions/accent`, required).
 - Apply locally with [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop):
   `java -jar morphe-desktop-*-all.jar patch --patches patches/build/libs/patches-*.mpp firefox.apk`
 - Releases are created by GitHub Actions with semantic-release:
@@ -68,4 +73,6 @@ if Mozilla changes the color palette, the patch fails with a clear message and t
 ## 📜 License
 
 GPLv3, see [LICENSE](LICENSE) and [NOTICE](NOTICE). Not affiliated with Mozilla or Morphe.
+`extensions/accent` includes [Material Color Utilities](https://github.com/material-foundation/material-color-utilities)
+(Apache License 2.0, see `extensions/accent/MCU-LICENSE`).
 Firefox is a trademark of the Mozilla Foundation.

@@ -33,6 +33,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import java.io.ByteArrayInputStream
+import java.io.InputStream
+import java.util.function.Supplier
 import java.util.logging.Logger
 
 /**
@@ -49,6 +51,9 @@ private val COLOR_SOURCE_FILES = setOf(
 )
 
 private const val NOVA_COLORS_SOURCE_FILE = "NovaColors.kt"
+
+/** The Java extension (extensions/accent), in the patches file. */
+private const val JAVA_EXTENSION = "extensions/accent.mpe"
 
 /** The colors of tab groups. Not obfuscated. */
 private const val TAB_GROUP_PALETTE_CLASS = "Lorg/mozilla/fenix/theme/TabGroupColorPalette;"
@@ -70,8 +75,17 @@ val accentColorPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_FIREFOX)
 
-    // app.fxaccent.FxColors: the setting and the system colors of the views at runtime.
-    extendWith { ByteArrayInputStream(RuntimeExtension.dex()) }
+    // app.fxaccent.FxColors (smali): the setting and the system colors of the views at runtime.
+    // app.fxaccent.FxPalette and PaletteActivity (Java, extensions/accent): the palette picked in Settings.
+    extendWithAll {
+        listOf(
+            Supplier<InputStream> { ByteArrayInputStream(RuntimeExtension.dex()) },
+            Supplier<InputStream> {
+                RuntimeExtension::class.java.getResourceAsStream("/$JAVA_EXTENSION")
+                    ?: throw PatchException("$JAVA_EXTENSION is missing from the patches")
+            },
+        )
+    }
 
     val systemColors by booleanOption(
         key = "systemColors",
@@ -80,6 +94,7 @@ val accentColorPatch = patch(
         description = "On Android 12 and newer, take the colors from the system palette, " +
             "like the system settings do: they follow the wallpaper or the colors picked in the system " +
             "settings, without patching again (Settings > Customize > Apply system colors restarts Firefox with them). " +
+            "Settings > Customize > Colors picks another palette or color strength for Firefox. " +
             "Can be turned off in Firefox: Settings > Customize > System colors. " +
             "The accent color below is used on older Android versions and when turned off.",
     )
@@ -314,7 +329,7 @@ private fun addSystemColorTable(entries: List<SystemColorTable.Entry>) {
         packageName = FIREFOX_PACKAGE,
         packageId = (anyId ushr 24).toInt() and 0xFF,
         colorTypeId = (anyId ushr 16).toInt() and 0xFF,
-        entries = entries.distinctBy { it.config to it.entry },
+        entries = withNightCopies(entries.distinctBy { it.config to it.entry }),
     )
     resourceFile("assets/${RuntimeExtension.TABLE_ASSET}", copy = false).apply {
         parentFile.mkdirs()
@@ -324,6 +339,21 @@ private fun addSystemColorTable(entries: List<SystemColorTable.Entry>) {
         "Added ${entries.map { it.name }.distinct().size} system colors in " +
             "${entries.map { it.config }.distinct().size} configurations (${table.size} bytes)"
     }
+}
+
+/**
+ * Adds a night copy of the colors that have none: a reference to a system color follows the night mode by
+ * itself, but [RuntimeExtension] replaces the references by the colors of a palette picked in Settings, the
+ * light or the dark one by the night mode of the configuration. The same references: nothing changes with
+ * the system colors.
+ */
+private fun withNightCopies(entries: List<SystemColorTable.Entry>): List<SystemColorTable.Entry> {
+    val withNight = entries.filter { it.config.night }.map { it.entry }.toSet()
+    val copies = entries.filter { !it.config.night && it.entry !in withNight }.map {
+        // The night qualifier implies API 8.
+        it.copy(config = SystemColorTable.Config(night = true, sdk = maxOf(it.config.sdk, 8)))
+    }
+    return (entries + copies).distinctBy { it.config to it.entry }
 }
 
 // endregion
@@ -336,6 +366,14 @@ private const val RESTART_TITLE = "fxaccent_apply_system_colors_title"
 private const val RESTART_SUMMARY = "fxaccent_apply_system_colors_summary"
 private const val SETTING_VISIBLE = "fxaccent_system_colors_available"
 
+/** The strings of the palette picker (PaletteActivity), in the order of [PaletteStrings]. */
+private val PALETTE_STRINGS = listOf(
+    "fxaccent_palette_title", "fxaccent_palette_summary", "fxaccent_palette_device", "fxaccent_palette_other",
+    "fxaccent_palette_device_subheader", "fxaccent_palette_other_subheader", "fxaccent_palette_strength",
+    "fxaccent_palette_neutral", "fxaccent_palette_soft", "fxaccent_palette_bright", "fxaccent_palette_bold",
+    "fxaccent_palette_apply",
+)
+
 
 /**
  * Adds a switch for system colors to the theme section of Settings > Customize, shown on Android 12+.
@@ -345,11 +383,14 @@ private fun addSystemColorsSetting() {
     val names = listOf(
         SETTING_TITLE, SETTING_SUMMARY, RESTART_TITLE, RESTART_SUMMARY,
         RuntimeExtension.PROMPT_MESSAGE, RuntimeExtension.PROMPT_ACTION,
-    )
+    ) + PALETTE_STRINGS
     SettingStrings.BY_QUALIFIER.forEach { (qualifier, settingTexts) ->
         val promptTexts = PromptStrings.BY_QUALIFIER[qualifier]
             ?: throw PatchException("No popup texts for the language '$qualifier'")
-        val texts = settingTexts + promptTexts
+        val paletteTexts = PaletteStrings.BY_QUALIFIER[qualifier]
+            ?: throw PatchException("No palette texts for the language '$qualifier'")
+        check(paletteTexts.size == PALETTE_STRINGS.size) { "Palette texts of '$qualifier'" }
+        val texts = settingTexts + promptTexts + paletteTexts
         val path = if (qualifier.isEmpty()) "res/values/strings.xml" else "res/values-$qualifier/strings.xml"
         resourceXml(path, copy = false).use { strings ->
             names.zip(texts).forEach { (name, value) ->
@@ -384,6 +425,20 @@ private fun addSystemColorsSetting() {
             setAttribute("app:isPreferenceVisible", "@bool/$SETTING_VISIBLE")
         }
 
+        // Opens PaletteActivity, the palette picker. Only with system colors on.
+        themeCategory.appendChild("androidx.preference.Preference") {
+            setAttribute("android:key", "pref_key_fxaccent_palette")
+            setAttribute("android:title", "@string/${PALETTE_STRINGS[0]}")
+            setAttribute("android:summary", "@string/${PALETTE_STRINGS[1]}")
+            setAttribute("android:dependency", RuntimeExtension.PREFERENCE_KEY)
+            setAttribute("app:iconSpaceReserved", "true")
+            setAttribute("app:isPreferenceVisible", "@bool/$SETTING_VISIBLE")
+            appendChild("intent") {
+                setAttribute("android:targetPackage", FIREFOX_PACKAGE)
+                setAttribute("android:targetClass", RuntimeExtension.PALETTE_ACTIVITY)
+            }
+        }
+
         // Opens RestartActivity: a preference with an intent starts it when clicked.
         themeCategory.appendChild("androidx.preference.Preference") {
             setAttribute("android:key", "pref_key_fxaccent_apply_system_colors")
@@ -407,6 +462,11 @@ private fun addSystemColorsSetting() {
             setAttribute("android:excludeFromRecents", "true")
             setAttribute("android:noHistory", "true")
             setAttribute("android:theme", "@android:style/Theme.NoDisplay")
+        }
+        manifest.elements("application").first().appendChild("activity") {
+            setAttribute("android:name", RuntimeExtension.PALETTE_ACTIVITY)
+            setAttribute("android:exported", "false")
+            setAttribute("android:theme", "@android:style/Theme.DeviceDefault.DayNight")
         }
     }
     logger.info { "Added the system colors setting and the restart to Settings > Customize" }
