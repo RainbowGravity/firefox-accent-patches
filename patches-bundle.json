@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-15T22:18:50",
-  "description": "## [1.2.0-dev.5](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.2.0-dev.4...v1.2.0-dev.5) (2026-12-15)\n\n### ✨ New Features\n\n* Bring the name of each section of the colors in with its line ([a27909a](https://github.com/RainbowGravity/firefox-accent-patches/commit/a27909a1743683f21181d008ea73f3505351684e))",
-  "download_url": "https://github.com/RainbowGravity/firefox-accent-patches/releases/download/v1.2.0-dev.5/patches-1.2.0-dev.5.mpp",
+  "created_at": "2026-12-16T21:59:19",
+  "description": "## [1.2.0-dev.6](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.2.0-dev.5...v1.2.0-dev.6) (2026-12-16)\n\n### ✨ New Features\n\n* Ask before the restart in a dialog, after Apply and for Update colors ([477699b](https://github.com/RainbowGravity/firefox-accent-patches/commit/477699b4405125ebc243ceb6afad76be89576532))\n\n### 🐛 Bug Fixes\n\n* Draw the restart icon of the dialog as the refresh icon of Material ([a9a4881](https://github.com/RainbowGravity/firefox-accent-patches/commit/a9a488152f0fdbe500864c947d44bd6e57795797))",
+  "download_url": "https://github.com/RainbowGravity/firefox-accent-patches/releases/download/v1.2.0-dev.6/patches-1.2.0-dev.6.mpp",
   "signature_download_url": "",
-  "version": "1.2.0-dev.5",
+  "version": "1.2.0-dev.6",
   "public_key": "10l5PgkLOv+5X+NeZxIHZfRubg0SzXYZNEK5an0HnW8="
 }
