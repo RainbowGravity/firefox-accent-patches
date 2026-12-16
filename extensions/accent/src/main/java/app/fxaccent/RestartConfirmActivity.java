@@ -11,7 +11,6 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
@@ -230,43 +229,44 @@ public final class RestartConfirmActivity extends Activity {
         return (Math.round(alpha * 255) << 24) | (color & 0xFFFFFF);
     }
 
-    /** The restart icon: a circular arrow. */
+    /**
+     * The restart icon: the "refresh" icon of Material (Apache License 2.0), a circle arrow going clockwise
+     * with its head at the gap, drawn from its path on a grid of 24.
+     */
     static final class RestartIcon extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF oval = new RectF();
-        private final Path head = new Path();
+        private final Path path = new Path();
 
         RestartIcon(Context context, int color) {
             super(context);
             paint.setColor(color);
-            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStyle(Paint.Style.FILL);
+            // M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55
+            // 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78
+            // L13 11h7V4l-2.35 2.35z, in absolute coordinates.
+            path.moveTo(17.65f, 6.35f);
+            path.cubicTo(16.2f, 4.9f, 14.21f, 4f, 12f, 4f);
+            path.cubicTo(7.58f, 4f, 4.01f, 7.58f, 4.01f, 12f);
+            path.cubicTo(4.01f, 16.42f, 7.58f, 20f, 12f, 20f);
+            path.cubicTo(15.73f, 20f, 18.84f, 17.45f, 19.73f, 14f);
+            path.lineTo(17.65f, 14f);
+            path.cubicTo(16.83f, 16.33f, 14.61f, 18f, 12f, 18f);
+            path.cubicTo(8.69f, 18f, 6f, 15.31f, 6f, 12f);
+            path.cubicTo(6f, 8.69f, 8.69f, 6f, 12f, 6f);
+            path.cubicTo(13.66f, 6f, 15.14f, 6.69f, 16.22f, 7.78f);
+            path.lineTo(13f, 11f);
+            path.lineTo(20f, 11f);
+            path.lineTo(20f, 4f);
+            path.close();
         }
 
         @Override
         protected void onDraw(Canvas canvas) {
-            float size = Math.min(getWidth(), getHeight());
-            float stroke = size / 12f;
-            float cx = getWidth() / 2f, cy = getHeight() / 2f;
-            float radius = size * 0.34f;
-            // An open circle from the top, clockwise, ending a little before the top again.
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(stroke);
-            oval.set(cx - radius, cy - radius, cx + radius, cy + radius);
-            canvas.drawArc(oval, -60, 300, false, paint);
-            // The arrow head at the start of the circle, pointing along it.
-            double angle = Math.toRadians(-60);
-            float x = cx + (float) (radius * Math.cos(angle));
-            float y = cy + (float) (radius * Math.sin(angle));
-            float h = size * 0.2f;
-            head.reset();
-            head.moveTo(x + h * 0.15f, y - h * 0.95f);
-            head.lineTo(x + h * 0.15f, y + h * 0.25f);
-            head.lineTo(x - h * 0.95f, y + h * 0.05f);
-            head.close();
-            paint.setStyle(Paint.Style.FILL);
+            float scale = Math.min(getWidth(), getHeight()) / 24f;
             canvas.save();
-            canvas.rotate(-30, x, y);
-            canvas.drawPath(head, paint);
+            canvas.translate((getWidth() - 24 * scale) / 2f, (getHeight() - 24 * scale) / 2f);
+            canvas.scale(scale, scale);
+            canvas.drawPath(path, paint);
             canvas.restore();
         }
     }
