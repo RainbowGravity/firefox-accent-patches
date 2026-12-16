@@ -59,6 +59,12 @@ internal object RuntimeExtension {
     const val PROMPT_MESSAGE = "fxaccent_palette_changed"
     const val PROMPT_ACTION = "fxaccent_restart"
 
+    /** The dialog that asks before a restart (Java, extensions/accent), and the names of its strings. */
+    const val CONFIRM_ACTIVITY = "app.fxaccent.RestartConfirmActivity"
+    const val CONFIRM_TITLE = "fxaccent_restart_confirm_title"
+    const val CONFIRM_MESSAGE = "fxaccent_restart_confirm_message"
+    const val CONFIRM_CANCEL = "fxaccent_restart_confirm_cancel"
+
     /** Firefox's own snackbar, the one of "Tab closed / Undo". The patch adds [SNACKBAR_SHOW] to it. */
     const val SNACKBAR_CLASS = "Lorg/mozilla/fenix/snackbar/FenixSnackbarDelegate;"
     const val SNACKBAR_SHOW =

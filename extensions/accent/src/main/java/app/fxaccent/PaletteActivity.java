@@ -88,6 +88,11 @@ public final class PaletteActivity extends Activity {
     /** Firefox can be in light or dark theme whatever the system is: its setting is followed here too. */
     @Override
     protected void attachBaseContext(Context base) {
+        super.attachBaseContext(withFirefoxTheme(base));
+    }
+
+    /** The context in the light or dark theme of Firefox. */
+    static Context withFirefoxTheme(Context base) {
         int night = 0;
         try {
             SharedPreferences preferences = FxPalette.preferences(base);
@@ -103,7 +108,7 @@ public final class PaletteActivity extends Activity {
             configuration.uiMode = (configuration.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | night;
             base = base.createConfigurationContext(configuration);
         }
-        super.attachBaseContext(base);
+        return base;
     }
 
     // endregion
@@ -196,8 +201,10 @@ public final class PaletteActivity extends Activity {
 
     private void applyChoice() {
         FxPalette.save(this, seed, style);
+        // A dialog asks before the restart that applies it; else the next start does.
         try {
-            startActivity(new Intent().setClassName(this, "app.fxaccent.RestartActivity"));
+            startActivity(new Intent().setClassName(this, RestartConfirmActivity.class.getName()));
+            overridePendingTransition(0, 0);
         } catch (Exception e) {
             // Applies at the next start then.
         }
@@ -558,7 +565,7 @@ public final class PaletteActivity extends Activity {
     static final class Colors {
         final int surface, surfaceContainer, surfaceContainerHigh, surfaceContainerHighest, surfaceBright;
         final int onSurface, onSurfaceVariant, outline, outlineVariant;
-        final int primary, onPrimary, primaryContainer, secondaryContainer, onSecondaryContainer, tertiary;
+        final int primary, onPrimary, primaryContainer, secondary, secondaryContainer, onSecondaryContainer, tertiary;
 
         Colors(DynamicScheme scheme) {
             MaterialDynamicColors roles = new MaterialDynamicColors();
@@ -574,6 +581,7 @@ public final class PaletteActivity extends Activity {
             primary = roles.primary().getArgb(scheme);
             onPrimary = roles.onPrimary().getArgb(scheme);
             primaryContainer = roles.primaryContainer().getArgb(scheme);
+            secondary = roles.secondary().getArgb(scheme);
             secondaryContainer = roles.secondaryContainer().getArgb(scheme);
             onSecondaryContainer = roles.onSecondaryContainer().getArgb(scheme);
             tertiary = roles.tertiary().getArgb(scheme);

@@ -7,7 +7,7 @@
   like the system settings do: backgrounds take the same tones as the system settings (the Material
   surface colors on Android 16+), cards take the system card color, the search engine button the color
   of the toolbar, and the menu notification dot takes the accent. No re-patching after a wallpaper change: tap
-  **Settings → Customize → Update colors** and Firefox restarts with the new colors.
+  **Settings → Customize → Update colors** and, once confirmed, Firefox restarts with the new colors.
   The **Material You colors** switch next to it turns this off (applied by the same button).
   When the system colors change while Firefox runs, a popup offers the same restart.
 - **Palette picker**: **Settings → Customize → Colors** picks another palette for Firefox alone, like the
@@ -17,7 +17,8 @@
   presets of Android. **Follow system**, on
   by default, keeps the palette of the system; picking a color or a strength turns it off.
   Its colors are generated the way Android generates the system ones (Material Color Utilities, with the
-  color spec of the Android version), and the screen previews them before **Apply** restarts Firefox.
+  color spec of the Android version), and the screen previews them. After **Apply**, a dialog asks
+  before the restart that applies them; else they apply the next time Firefox starts.
 - The settings are translated into every language Firefox has.
 - **Any color**: on older Android versions, or with system colors turned off, the original Firefox
   colors by default, or a color of your choice (presets or any `#RRGGBB`). The lightness of every tone

@@ -383,6 +383,7 @@ private fun addSystemColorsSetting() {
     val names = listOf(
         SETTING_TITLE, SETTING_SUMMARY, RESTART_TITLE, RESTART_SUMMARY,
         RuntimeExtension.PROMPT_MESSAGE, RuntimeExtension.PROMPT_ACTION,
+        RuntimeExtension.CONFIRM_TITLE, RuntimeExtension.CONFIRM_MESSAGE, RuntimeExtension.CONFIRM_CANCEL,
     ) + PALETTE_STRINGS
     SettingStrings.BY_QUALIFIER.forEach { (qualifier, settingTexts) ->
         val promptTexts = PromptStrings.BY_QUALIFIER[qualifier]
@@ -439,7 +440,7 @@ private fun addSystemColorsSetting() {
             }
         }
 
-        // Opens RestartActivity: a preference with an intent starts it when clicked.
+        // Opens the dialog that asks before RestartActivity: a preference with an intent starts it when clicked.
         themeCategory.appendChild("androidx.preference.Preference") {
             setAttribute("android:key", "pref_key_fxaccent_apply_system_colors")
             setAttribute("android:title", "@string/$RESTART_TITLE")
@@ -448,7 +449,7 @@ private fun addSystemColorsSetting() {
             setAttribute("app:isPreferenceVisible", "@bool/$SETTING_VISIBLE")
             appendChild("intent") {
                 setAttribute("android:targetPackage", FIREFOX_PACKAGE)
-                setAttribute("android:targetClass", RuntimeExtension.RESTART_ACTIVITY)
+                setAttribute("android:targetClass", RuntimeExtension.CONFIRM_ACTIVITY)
             }
         }
     }
@@ -462,6 +463,12 @@ private fun addSystemColorsSetting() {
             setAttribute("android:excludeFromRecents", "true")
             setAttribute("android:noHistory", "true")
             setAttribute("android:theme", "@android:style/Theme.NoDisplay")
+        }
+        manifest.elements("application").first().appendChild("activity") {
+            setAttribute("android:name", RuntimeExtension.CONFIRM_ACTIVITY)
+            setAttribute("android:exported", "false")
+            setAttribute("android:excludeFromRecents", "true")
+            setAttribute("android:theme", "@android:style/Theme.Translucent.NoTitleBar")
         }
         manifest.elements("application").first().appendChild("activity") {
             setAttribute("android:name", RuntimeExtension.PALETTE_ACTIVITY)
