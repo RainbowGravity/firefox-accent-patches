@@ -1,3 +1,13 @@
+## [1.2.0-dev.6](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.2.0-dev.5...v1.2.0-dev.6) (2026-12-16)
+
+### ✨ New Features
+
+* Ask before the restart in a dialog, after Apply and for Update colors ([477699b](https://github.com/RainbowGravity/firefox-accent-patches/commit/477699b4405125ebc243ceb6afad76be89576532))
+
+### 🐛 Bug Fixes
+
+* Draw the restart icon of the dialog as the refresh icon of Material ([a9a4881](https://github.com/RainbowGravity/firefox-accent-patches/commit/a9a488152f0fdbe500864c947d44bd6e57795797))
+
 ## [1.2.0-dev.5](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.2.0-dev.4...v1.2.0-dev.5) (2026-12-15)
 
 ### ✨ New Features
