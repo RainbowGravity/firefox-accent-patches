@@ -18,7 +18,7 @@
   by default, keeps the palette of the system; picking a color or a strength turns it off.
   Its colors are generated the way Android generates the system ones (Material Color Utilities, with the
   color spec of the Android version), and the screen previews them. After **Apply**, a dialog asks
-  before the restart that applies them; else they apply the next time Firefox starts.
+  before the restart that applies them; on Cancel nothing is saved and the choice stays in the screen.
 - The settings are translated into every language Firefox has.
 - **Any color**: on older Android versions, or with system colors turned off, the original Firefox
   colors by default, or a color of your choice (presets or any `#RRGGBB`). The lightness of every tone

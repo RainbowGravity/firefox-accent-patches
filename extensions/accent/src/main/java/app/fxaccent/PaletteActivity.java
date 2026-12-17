@@ -200,16 +200,19 @@ public final class PaletteActivity extends Activity {
     }
 
     private void applyChoice() {
-        FxPalette.save(this, seed, style);
-        savedSeed = seed;
-        savedStyle = style;
-        refresh();
-        // A dialog over this screen asks before the restart that applies it; else the next start does.
+        // A dialog over this screen asks before the restart, and saves the choice only for it: Cancel leaves
+        // the choice here, picked and not applied.
         try {
-            startActivity(new Intent().setClassName(this, RestartConfirmActivity.class.getName()));
+            startActivity(new Intent().setClassName(this, RestartConfirmActivity.class.getName())
+                    .putExtra(RestartConfirmActivity.EXTRA_SEED, seed)
+                    .putExtra(RestartConfirmActivity.EXTRA_STYLE, style));
             overridePendingTransition(0, 0);
         } catch (Exception e) {
-            // Applies at the next start then.
+            // Saved then, for the next start.
+            FxPalette.save(this, seed, style);
+            savedSeed = seed;
+            savedStyle = style;
+            refresh();
         }
     }
 
