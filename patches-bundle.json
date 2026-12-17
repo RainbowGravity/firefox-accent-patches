@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-17T19:31:26",
-  "description": "## [1.2.0-dev.7](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.2.0-dev.6...v1.2.0-dev.7) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* Show the restart dialog over the color picker instead of closing it first ([1f81675](https://github.com/RainbowGravity/firefox-accent-patches/commit/1f81675d0c8b98366b808e71997dfe8d008acbc2))",
-  "download_url": "https://github.com/RainbowGravity/firefox-accent-patches/releases/download/v1.2.0-dev.7/patches-1.2.0-dev.7.mpp",
+  "created_at": "2026-12-17T20:31:52",
+  "description": "## [1.2.0-dev.8](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.2.0-dev.7...v1.2.0-dev.8) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* Save the picked colors only on Restart, so Cancel leaves them picked and not applied ([3dc3321](https://github.com/RainbowGravity/firefox-accent-patches/commit/3dc33215d4bf2cf088168792d43e9ed4453e574f))",
+  "download_url": "https://github.com/RainbowGravity/firefox-accent-patches/releases/download/v1.2.0-dev.8/patches-1.2.0-dev.8.mpp",
   "signature_download_url": "",
-  "version": "1.2.0-dev.7",
+  "version": "1.2.0-dev.8",
   "public_key": "10l5PgkLOv+5X+NeZxIHZfRubg0SzXYZNEK5an0HnW8="
 }
