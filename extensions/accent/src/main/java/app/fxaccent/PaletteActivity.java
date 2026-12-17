@@ -13,6 +13,7 @@ import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.os.LocaleList;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -27,6 +28,7 @@ import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.util.Locale;
 import app.fxaccent.mcu.dynamiccolor.DynamicScheme;
 import app.fxaccent.mcu.dynamiccolor.MaterialDynamicColors;
 import java.util.ArrayList;
@@ -85,13 +87,29 @@ public final class PaletteActivity extends Activity {
 
     // region Firefox's theme
 
-    /** Firefox can be in light or dark theme whatever the system is: its setting is followed here too. */
+    /**
+     * Firefox can be in light or dark theme and in a language whatever the system is: its settings are followed
+     * here too.
+     */
     @Override
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(withFirefoxTheme(base));
     }
 
-    /** The context in the light or dark theme of Firefox. */
+    /** The language picked in Firefox, by the locale manager of Android Components; null for the system one. */
+    static Locale firefoxLocale(Context context) {
+        try {
+            String tag = context.getSharedPreferences("mozac_support_base_locale_manager_preference",
+                    Context.MODE_PRIVATE).getString("mozac_support_base_locale_preference_key_locale", null);
+            if (tag == null || tag.isEmpty()) return null;
+            Locale locale = Locale.forLanguageTag(tag.replace('_', '-'));
+            return locale.getLanguage().isEmpty() ? null : locale;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** The context in the light or dark theme and the language of Firefox. */
     static Context withFirefoxTheme(Context base) {
         int night = 0;
         try {
@@ -103,9 +121,16 @@ public final class PaletteActivity extends Activity {
         } catch (Exception ignored) {
             // The theme of the system.
         }
-        if (night != 0) {
+        Locale locale = firefoxLocale(base);
+        if (night != 0 || locale != null) {
             Configuration configuration = new Configuration(base.getResources().getConfiguration());
-            configuration.uiMode = (configuration.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | night;
+            if (night != 0) {
+                configuration.uiMode = (configuration.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | night;
+            }
+            if (locale != null) {
+                configuration.setLocales(new LocaleList(locale));
+                configuration.setLayoutDirection(locale);
+            }
             base = base.createConfigurationContext(configuration);
         }
         return base;
