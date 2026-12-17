@@ -32,12 +32,15 @@ import android.widget.TextView;
 /**
  * Asks before Firefox restarts with new colors, as a dialog of Material 3 over the screen: after Apply in the
  * colors screen, and for "Update colors" in Settings. Restart starts RestartActivity; Cancel or a tap outside
- * leave Firefox as it is, and a palette applied then shows at the next start. Built in code, in the palette
- * Firefox gets after the restart.
+ * leave Firefox as it is. From the colors screen it gets the choice in its intent and saves it only for the
+ * restart, so Cancel saves nothing. Built in code, in the palette Firefox gets after the restart.
  */
 public final class RestartConfirmActivity extends Activity {
 
     private static final String RESTART_ACTIVITY = "app.fxaccent.RestartActivity";
+    /** The choice of the colors screen, saved on Restart: seed -1 and style null for the ones of the system. */
+    static final String EXTRA_SEED = "app.fxaccent.seed";
+    static final String EXTRA_STYLE = "app.fxaccent.style";
 
     private FrameLayout root;
     private LinearLayout dialog;
@@ -54,9 +57,10 @@ public final class RestartConfirmActivity extends Activity {
         int sdk = Build.VERSION.SDK_INT;
         boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
-        // The palette of the next start: the one picked, else the one of the system.
-        int seed = FxPalette.pickedSeed(this);
-        String style = FxPalette.pickedStyle(this);
+        // The palette of the next start: the one to save, else the one saved, else the one of the system.
+        boolean choice = getIntent().hasExtra(EXTRA_SEED);
+        int seed = choice ? getIntent().getIntExtra(EXTRA_SEED, -1) : FxPalette.pickedSeed(this);
+        String style = choice ? getIntent().getStringExtra(EXTRA_STYLE) : FxPalette.pickedStyle(this);
         if (seed < 0) seed = FxPalette.systemSeed(this);
         if (style == null) style = FxPalette.systemStyle(this);
         PaletteActivity.Colors colors = new PaletteActivity.Colors(Palette.scheme(seed, style, dark, sdk));
@@ -164,6 +168,10 @@ public final class RestartConfirmActivity extends Activity {
         if (closing) return;
         closing = true;
         if (restart) {
+            Intent intent = getIntent();
+            if (intent.hasExtra(EXTRA_SEED)) {
+                FxPalette.save(this, intent.getIntExtra(EXTRA_SEED, -1), intent.getStringExtra(EXTRA_STYLE));
+            }
             try {
                 startActivity(new Intent().setClassName(this, RESTART_ACTIVITY));
             } catch (Exception e) {
