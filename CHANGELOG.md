@@ -1,3 +1,9 @@
+## [1.2.0-dev.7](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.2.0-dev.6...v1.2.0-dev.7) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* Show the restart dialog over the color picker instead of closing it first ([1f81675](https://github.com/RainbowGravity/firefox-accent-patches/commit/1f81675d0c8b98366b808e71997dfe8d008acbc2))
+
 ## [1.2.0-dev.6](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.2.0-dev.5...v1.2.0-dev.6) (2026-12-16)
 
 ### ✨ New Features
