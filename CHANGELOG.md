@@ -1,3 +1,9 @@
+## [1.2.0-dev.8](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.2.0-dev.7...v1.2.0-dev.8) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* Save the picked colors only on Restart, so Cancel leaves them picked and not applied ([3dc3321](https://github.com/RainbowGravity/firefox-accent-patches/commit/3dc33215d4bf2cf088168792d43e9ed4453e574f))
+
 ## [1.2.0-dev.7](https://github.com/RainbowGravity/firefox-accent-patches/compare/v1.2.0-dev.6...v1.2.0-dev.7) (2026-12-17)
 
 ### 🐛 Bug Fixes
